@@ -1,0 +1,27 @@
+name: RunnerBillGuard — PR FinOps Gate (Free Core)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  finops-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Maffiay/runnerbill-guard-action@v1
+        with:
+          pricing-profile: '2026'
+          fail-on: 'critical'
+          post-pr-comment: 'true'
+          github-token: ${{ secrets.GITHUB_TOKEN }}

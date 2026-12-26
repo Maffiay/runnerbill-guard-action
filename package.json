@@ -1,0 +1,26 @@
+{
+  "name": "runnerbill-guard-action",
+  "version": "1.0.0",
+  "description": "Zero-dependency Node 24 GitHub Action for deterministic CI FinOps auditing of .github/workflows/*.yml with 2026 runner pricing, USD waste estimates, and 1-click YAML patches.",
+  "main": "dist/index.js",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/runnerbill-guard.test.mjs"
+  },
+  "keywords": [
+    "github-actions",
+    "finops",
+    "ci-cost",
+    "github-actions-cost",
+    "runner-minutes",
+    "devops",
+    "workflow-linter",
+    "sarif",
+    "cost-optimization"
+  ],
+  "dependencies": {},
+  "devDependencies": {}
+}

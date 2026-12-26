@@ -1,0 +1,98 @@
+name: 'RunnerBillGuard — GitHub Actions CI FinOps Audit'
+description: 'Zero-dep Node 24 FinOps linter detecting 10 GitHub Actions billing traps with 2026 runner pricing, USD waste estimates & 1-click YAML patches.'
+author: 'Maffiay'
+branding:
+  icon: 'dollar-sign'
+  color: 'green'
+
+inputs:
+  workflow-path:
+    description: 'Relative path to workflow file or directory to scan (default: .github/workflows).'
+    required: false
+    default: '.github/workflows'
+  repo-paths:
+    description: 'Pro: Comma- or newline-separated repository directories for multi-repo / org-wide FinOps auditing.'
+    required: false
+    default: ''
+  pricing-profile:
+    description: 'Runner rate card: "2026" (official Jan 1, 2026 rates: $0.006/$0.010/$0.062) or "classic" ($0.008/$0.016/$0.080 1x/2x/10x).'
+    required: false
+    default: '2026'
+  custom-rates-json:
+    description: 'Optional JSON map overriding runner per-minute rates (e.g. {"macos-standard": 0.05, "self-hosted": 0.002}).'
+    required: false
+    default: ''
+  estimated-monthly-runs:
+    description: 'Baseline monthly push/PR workflow runs used for static USD waste estimation when live API calibration is off.'
+    required: false
+    default: '120'
+  estimated-job-minutes:
+    description: 'Baseline average job duration in minutes for static USD waste estimation.'
+    required: false
+    default: '6'
+  fail-on:
+    description: 'Minimum finding severity that fails the CI gate: critical | high | medium | low | none.'
+    required: false
+    default: 'none'
+  max-monthly-waste-usd:
+    description: 'Pro: Fail the workflow if estimated upper-bound monthly CI waste exceeds this USD budget (0 disables budget gate).'
+    required: false
+    default: '0'
+  annotation-mode:
+    description: 'Annotation command level: "warning" (all ::warning::) or "severity" (::error:: for critical, ::warning:: otherwise).'
+    required: false
+    default: 'warning'
+  output-dir:
+    description: 'Directory where JSON report and (Pro) SARIF 2.1.0, Org CSV, and SHA-256 Executive FinOps Report are written.'
+    required: false
+    default: '.runnerbill-guard-report'
+  post-pr-comment:
+    description: 'Post or update a sticky FinOps savings comment on Pull Requests (requires github-token & pull-requests: write).'
+    required: false
+    default: 'false'
+  use-api-calibration:
+    description: 'Pro: Query GitHub Actions REST API (last 30d workflow runs) using github-token to calibrate actual monthly run volume.'
+    required: false
+    default: 'false'
+  github-token:
+    description: 'Optional GITHUB_TOKEN for sticky PR comments and Pro live 30-day workflow run calibration.'
+    required: false
+    default: ''
+  license-key:
+    description: 'Optional air-gapped offline ES256 Pro Team/Org license key (store in secrets.RUNNERBILL_GUARD_LICENSE). Zero outbound telemetry.'
+    required: false
+    default: ''
+
+outputs:
+  status:
+    description: 'Gate result: pass or fail.'
+  score:
+    description: 'CI FinOps efficiency score from 0 to 100.'
+  findings-count:
+    description: 'Total number of FinOps billing traps detected.'
+  critical-count:
+    description: 'Number of Critical billing traps.'
+  high-count:
+    description: 'Number of High billing traps.'
+  workflows-scanned:
+    description: 'Total workflow YAML files audited.'
+  monthly-waste-min-usd:
+    description: 'Conservative estimated monthly USD waste.'
+  monthly-waste-max-usd:
+    description: 'Upper-bound estimated monthly USD waste.'
+  annual-waste-max-usd:
+    description: 'Upper-bound annualized USD waste (monthly max x 12).'
+  license-tier:
+    description: 'Active license tier (free, team, org, or agency).'
+  report-path:
+    description: 'Path to runnerbill-guard-report.json.'
+  sarif-path:
+    description: 'Pro: Path to runnerbill-guard.sarif (SARIF 2.1.0 for GitHub Security tab).'
+  csv-path:
+    description: 'Pro: Path to runnerbill-guard-org-audit.csv (RFC-4180 formula-safe CSV).'
+  executive-report-path:
+    description: 'Pro: Path to SHA-256 sealed runnerbill-guard-executive-report.md.'
+
+runs:
+  using: 'node24'
+  main: 'dist/index.js'

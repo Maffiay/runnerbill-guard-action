@@ -1,0 +1,40 @@
+name: RunnerBillGuard Pro — Weekly Org FinOps & SARIF Audit
+
+on:
+  schedule:
+    - cron: '0 8 * * 1' # Every Monday 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  org-finops-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: audit
+        uses: Maffiay/runnerbill-guard-action@v1
+        with:
+          pricing-profile: '2026'
+          use-api-calibration: 'true'
+          max-monthly-waste-usd: '250'
+          fail-on: 'critical'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          license-key: ${{ secrets.RUNNERBILL_GUARD_LICENSE }}
+
+      - name: Upload FinOps Traps to GitHub Security Tab (SARIF 2.1.0)
+        if: always() && steps.audit.outputs.sarif-path != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ${{ steps.audit.outputs.sarif-path }}
+
+      - name: Upload CFO Executive FinOps Report & Org CSV
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runnerbill-guard-finops-pack
+          path: .runnerbill-guard-report/
+          retention-days: 14
