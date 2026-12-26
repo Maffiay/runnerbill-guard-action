@@ -80,14 +80,14 @@ jobs:
 
 ## Free Core vs. Pro Team / Org License (One-Time, Zero Subscriptions)
 
-| Capability | Free Core (MIT) | Pro Team / Org (`$29` One-Time / `¥198`) | Agency Multi-Org (`$79` One-Time / `¥548`) |
+| Capability | Free Core (MIT) | Single Tool Pro (`¥108` / ~$15 One-Time) | All-5 DevOps Suite (`¥198` / ~$27 One-Time) |
 | :--- | :---: | :---: | :---: |
 | All 10 Deterministic FinOps Rules (`RBG-001`..`RBG-010`) | Included | Included | Included |
 | Official 2026 & Classic Runner Rate Cards + Custom Rates | Included | Included | Included |
 | `$GITHUB_STEP_SUMMARY` + PR `::warning::` + 1-Click YAML Patches | Included | Included | Included |
 | Sticky PR Savings Comment (`post-pr-comment: true`) | Included | Included | Included |
 | Workflows Scanned per Run | Up to 5 | **Unlimited** | **Unlimited** |
-| Multi-Repo / Org Directory Scanning (`repo-paths`) | 1 Repo | **Unlimited Org Repos** | **Unlimited Client Orgs** |
+| Multi-Repo / Org Directory Scanning (`repo-paths`) | 1 Repo | **Unlimited Org Repos** | **Unlimited Repos & All 5 Tools** |
 | GitHub Security Tab **SARIF 2.1.0** (`runnerbill-guard.sarif`) | — | **Included** | **Included** |
 | Formula-Safe **Org FinOps CSV Register** (`runnerbill-guard-org-audit.csv`) | — | **Included** | **Included** |
 | **SHA-256 Sealed Executive FinOps Report** (`.md`) | — | **Included** | **Included** |
@@ -96,6 +96,13 @@ jobs:
 | Air-Gapped Offline ES256 License Verification (Zero Phone-Home) | N/A | **Included** | **Included** |
 
 Store your offline key in repository/org secret `RUNNERBILL_GUARD_LICENSE` and pass `license-key: ${{ secrets.RUNNERBILL_GUARD_LICENSE }}`.
+
+### Get Your Offline ES256 Pro License (One-Time, Zero Subscriptions)
+
+- **[Single Tool Lifetime Pro License (`¥108` / ~$15 USD one-time — WeChat Pay / Alipay via mbd.pub)](https://mbd.pub/o/bread/YZaZmZ1ubQ==)** — enter your team name & email in the pre-checkout form to receive your signed offline `ES256` key for RunnerBillGuard (zero subscriptions, zero phone-home).
+- **[All-5 Full-Stack DevOps Pro Suite (`¥198` / ~$27 USD one-time — Save 63%)](https://mbd.pub/o/bread/YZaZmZ1vZA==)** — unlocks **BackupGrid + MetricGuard v1.1 + PayPageGuard + RunnerBillGuard + ChronoLedger** with lifetime offline ES256 keys.
+- **Global USD / PayPal / Invoice Buyers**: Prefer USD PayPal or a direct company / agency invoice? Email [`yao542223031@gmail.com`](mailto:yao542223031@gmail.com) with your team name and selected license for direct offline `ES256` key fulfillment.
+- *(Optional Companion)*: Pair with the **[3-in-1 Engineering Audit AI Skills Pack (`¥79`)](https://mbd.pub/o/bread/YZaZmZ1rZw==)** (API Sunset Auditor + PR Security Gate + Unit-Test Scaffolder).
 
 ---
 
