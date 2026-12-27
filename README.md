@@ -2,6 +2,8 @@
 
 **Zero-dependency Node 24 GitHub Action** that deterministically parses `.github/workflows/*.yml` (pure-JS YAML parser — zero `npm install`), detects **10 high-cost GitHub Actions billing traps**, calculates **monthly USD waste ranges** using official GitHub runner pricing, and emits **1-click copy-paste YAML patches** directly inside `$GITHUB_STEP_SUMMARY`, PR `::warning::` annotations, and optional sticky PR comments.
 
+> **Live Interactive Demo:** [https://maffiay.github.io/runnerbill-guard-action/](https://maffiay.github.io/runnerbill-guard-action/) — 100% browser-local YAML Cost-Trap Scanner, 2026 & Classic Monthly Runner Bill Calculator, and copy-paste hardened YAML diff generator (zero uploads, zero CDNs).
+
 > **100% Air-Gapped & Zero Telemetry**: Runs completely offline on your runner (`dependencies: {}`). Pro Team/Org features unlock via an offline cryptographic **ES256 (ECDSA P-256)** license key — zero outbound phone-home calls, zero SaaS agents, SOC2/ISO27001 friendly.
 
 ---

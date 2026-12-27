@@ -590,3 +590,55 @@ test('10. Zero-secret / zero-private-key leak audit across entire public repo + 
   assert.equal(rejected.valid, false);
   assert.equal(rejected.isPro, false);
 });
+
+test('11. GitHub Pages playground (docs/index.html) is zero-CDN, leak-free, checkout-wired, README-linked & pure 21-line MIT LICENSE', () => {
+  const docsDir = path.join(actionDir, 'docs');
+  const indexPath = path.join(docsDir, 'index.html');
+  const nojekyllPath = path.join(docsDir, '.nojekyll');
+
+  assert.equal(fs.existsSync(indexPath), true, 'Missing docs/index.html');
+  assert.equal(fs.existsSync(nojekyllPath), true, 'Missing docs/.nojekyll');
+
+  // Pure 21-line SPDX MIT LICENSE untouched
+  const licText = fs.readFileSync(path.join(actionDir, 'LICENSE'), 'utf8');
+  const licLines = licText.trimEnd().split(/\r?\n/);
+  assert.equal(licLines.length, 21, `Expected pure 21-line SPDX MIT LICENSE, got ${licLines.length} lines`);
+  assert.equal(licLines[0], 'MIT License');
+  assert.match(licText, /Permission is hereby granted, free of charge/);
+
+  // README live demo link + live checkout links preserved
+  const readme = fs.readFileSync(path.join(actionDir, 'README.md'), 'utf8');
+  assert.ok(readme.includes('https://maffiay.github.io/runnerbill-guard-action/'), 'README missing Live Interactive Demo link');
+  assert.ok(readme.includes('https://mbd.pub/o/bread/YZaZmZ1ubQ=='), 'README missing Single Tool Pro checkout link');
+  assert.ok(readme.includes('https://mbd.pub/o/bread/YZaZmZ1vZA=='), 'README missing All-5 DevOps Suite checkout link');
+
+  const html = fs.readFileSync(indexPath, 'utf8');
+  assert.ok(html.startsWith('<!DOCTYPE html>'), 'docs/index.html must start with <!DOCTYPE html>');
+  assert.ok(html.includes('href="data:image/svg+xml,'), 'docs/index.html must include inline SVG favicon');
+
+  // Zero external CDNs or network asset dependencies
+  assert.ok(!/<script[^>]+src=/i.test(html), 'Zero external script tags allowed in docs/index.html');
+  assert.ok(!/<link[^>]+href=["']https?:/i.test(html), 'Zero external stylesheet/font links allowed in docs/index.html');
+  assert.ok(!/fonts\.googleapis|cdn\.jsdelivr|unpkg\.com|cdnjs\.cloudflare|tailwindcss\.com/i.test(html), 'Zero external CDN URLs allowed');
+  assert.ok(!/url\(\s*['"]?https?:/i.test(html), 'Zero external CSS url() allowed');
+  assert.ok(!/\.\.\/src\//.test(html), 'Zero ../src/ path escapes allowed in docs/index.html');
+
+  // Zero secrets, placeholders, or local Windows paths
+  const privKeyRe = new RegExp(`BEGIN (?:EC |RSA |OPENSSH )?PRIVATE ${'KEY'}`);
+  assert.ok(!privKeyRe.test(html), 'Private key leaked in docs/index.html');
+  assert.ok(!/RBGPRO-1\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}/.test(html), 'Signed license token leaked in docs/index.html');
+  assert.ok(!/[A-Za-z]:\\\\Users\\\\|[dDcC]:\\\\/.test(html), 'Local Windows path leaked in docs/index.html');
+  assert.ok(!/\b(?:TODO|FIXME|PLACEHOLDER|lorem ipsum)\b/i.test(html), 'Unfinished placeholder found in docs/index.html');
+
+  // Required conversion links & core RunnerBillGuard rules/rates present
+  assert.ok(html.includes('https://github.com/Maffiay/runnerbill-guard-action'), 'Missing GitHub repo link');
+  assert.ok(html.includes('https://mbd.pub/o/bread/YZaZmZ1ubQ=='), 'Missing Single Tool Pro ¥108 checkout link');
+  assert.ok(html.includes('https://mbd.pub/o/bread/YZaZmZ1vZA=='), 'Missing All-5 DevOps Suite ¥198 checkout link');
+  assert.ok(html.includes('yao542223031@gmail.com'), 'Missing PayPal/invoice email');
+  for (let i = 1; i <= 10; i++) {
+    const id = `RBG-${String(i).padStart(3, '0')}`;
+    assert.ok(html.includes(id), `docs/index.html missing rule ${id}`);
+  }
+  assert.ok(html.includes('0.062'), 'Missing 2026 macOS $0.062/min rate');
+  assert.ok(html.includes('0.006'), 'Missing 2026 Linux $0.006/min rate');
+});

@@ -1,0 +1,3485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>RunnerBillGuard — GitHub Actions YAML Cost-Trap Scanner &amp; Monthly Runner Bill Calculator</title>
+<meta name="description" content="Zero-dependency GitHub Actions CI FinOps playground. Paste any workflow YAML to catch missing timeout-minutes, missing concurrency auto-cancel, 10x macOS runner waste, uncached installs, and push+PR double triggers with 2026 rate cards and copy-paste hardened YAML diffs." />
+<meta name="theme-color" content="#070c16" />
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2310b981'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23070c16'/%3E%3Cpath d='M32 7L53 16v15c0 13.5-8.9 23.4-21 26.8C19.9 54.4 11 44.5 11 31V16L32 7z' fill='none' stroke='url(%23g)' stroke-width='4' stroke-linejoin='round'/%3E%3Crect x='20' y='34' width='6' height='12' rx='2' fill='%2310b981'/%3E%3Crect x='29' y='26' width='6' height='20' rx='2' fill='%23f59e0b'/%3E%3Crect x='38' y='19' width='6' height='27' rx='2' fill='%23f43f5e'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #070c16;
+    --bg-elev: #0d1526;
+    --bg-card: #10192b;
+    --bg-card-2: #152238;
+    --bg-code: #060a13;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.30);
+    --ink: #f8fafc;
+    --ink-2: #cbd5e1;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --emerald: #10b981;
+    --emerald-bright: #34d399;
+    --emerald-bg: rgba(16, 185, 129, 0.14);
+    --amber: #f59e0b;
+    --amber-bright: #fbbf24;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --crit: #f43f5e;
+    --crit-bright: #fda4af;
+    --crit-bg: rgba(244, 63, 94, 0.15);
+    --sky: #38bdf8;
+    --sky-bright: #7dd3fc;
+    --sky-bg: rgba(56, 189, 248, 0.14);
+    --violet: #a855f7;
+    --radius: 14px;
+    --radius-sm: 10px;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --shadow: 0 12px 32px rgba(2, 6, 23, 0.52);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; max-width: 100%; overflow-x: hidden; }
+  body {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: hidden;
+    background:
+      radial-gradient(880px 420px at 14% -6%, rgba(16, 185, 129, 0.13), transparent 62%),
+      radial-gradient(760px 380px at 88% -2%, rgba(245, 158, 11, 0.11), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--sky-bright); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, pre { font-family: var(--font-mono); font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  p code, li code, .card-sub code, .finding-msg code, .ctrl-label code, .rule-desc code {
+    font-size: 0.88em;
+    background: rgba(148, 163, 184, 0.14);
+    padding: 1px 5px;
+    border-radius: 5px;
+    color: #e2e8f0;
+  }
+  * { scrollbar-width: thin; scrollbar-color: rgba(148, 163, 184, 0.34) rgba(15, 23, 42, 0.4); }
+
+  button, input, select, textarea { font-family: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--emerald);
+    outline-offset: 2px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: rgba(7, 12, 22, 0.86);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 62px;
+    padding: 10px 0;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-size: 17px;
+    min-width: 0;
+  }
+  .brand svg { flex-shrink: 0; }
+  .brand:hover { text-decoration: none; }
+  .ver-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--emerald-bg);
+    border: 1px solid rgba(16, 185, 129, 0.40);
+    color: var(--emerald-bright);
+  }
+  .meta-pill {
+    font-size: 11.5px;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .cli-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-code);
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    padding: 5px 8px 5px 11px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: #e2e8f0;
+  }
+  .btn-mini {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.36);
+    color: #a7f3d0;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn-mini:hover { background: rgba(16, 185, 129, 0.25); }
+  .btn-mini.copied {
+    background: rgba(56, 189, 248, 0.22);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #e0f2fe;
+  }
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .nav-link:hover { text-decoration: none; border-color: var(--emerald); background: var(--bg-card-2); }
+  .nav-link.pro-cta {
+    border: 0;
+    background: linear-gradient(135deg, #10b981, #0ea5e9);
+    color: #031510;
+    font-weight: 800;
+  }
+  .nav-link.pro-cta:hover { filter: brightness(1.08); }
+
+  /* Hero */
+  .hero {
+    padding: 24px 0 14px;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--emerald-bright);
+    background: var(--emerald-bg);
+    border: 1px solid rgba(16, 185, 129, 0.34);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald);
+    box-shadow: 0 0 8px var(--emerald);
+    flex-shrink: 0;
+  }
+  .hero h1 {
+    margin: 0 0 8px;
+    font-size: clamp(23px, 3.2vw, 35px);
+    line-height: 1.18;
+    letter-spacing: -0.03em;
+    max-width: 26ch;
+  }
+  .hero h1 .hl {
+    background: linear-gradient(95deg, #fbbf24 0%, #fb7185 52%, #f43f5e 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p {
+    margin: 0 0 12px;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    max-width: 78ch;
+  }
+  .trust-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .trust-tag {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid var(--border);
+    padding: 4px 9px;
+    border-radius: 7px;
+  }
+
+  /* Tabs */
+  .tabs-wrap {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .tablist {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 5px;
+    border-radius: 12px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--ink); background: rgba(148, 163, 184, 0.08); }
+  .tab-btn[aria-selected="true"] {
+    background: var(--bg-card-2);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: var(--ink);
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.35);
+  }
+  .tab-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--emerald-bright);
+  }
+
+  /* Rate Card Toggle */
+  .rate-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .rate-label {
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 0 6px;
+    font-weight: 600;
+  }
+  .rate-btn {
+    padding: 5px 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .rate-btn.active {
+    background: rgba(245, 158, 11, 0.18);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: var(--amber-bright);
+  }
+
+  /* Panels */
+  .panel { display: none; padding: 14px 0 6px; }
+  .panel.active { display: block; }
+
+  /* Presets */
+  .presets-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .presets-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 2px;
+  }
+  .preset-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .preset-btn:hover { background: var(--bg-card-2); color: var(--ink); }
+  .preset-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .preset-btn.danger-preset .preset-pill {
+    background: var(--crit-bg);
+    color: var(--crit-bright);
+  }
+  .preset-btn.warn-preset .preset-pill {
+    background: var(--amber-bg);
+    color: var(--amber-bright);
+  }
+  .preset-btn.safe-preset .preset-pill {
+    background: var(--emerald-bg);
+    color: var(--emerald-bright);
+  }
+  .preset-btn.danger-preset.active {
+    border-color: rgba(244, 63, 94, 0.65);
+    background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(16, 25, 43, 0.95));
+    color: var(--ink);
+  }
+  .preset-btn.warn-preset.active {
+    border-color: rgba(245, 158, 11, 0.65);
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(16, 25, 43, 0.95));
+    color: var(--ink);
+  }
+  .preset-btn.safe-preset.active {
+    border-color: rgba(16, 185, 129, 0.65);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(16, 25, 43, 0.95));
+    color: var(--ink);
+  }
+
+  /* Grids & Cards */
+  .grid-audit {
+    display: grid;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .grid-calc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 16px;
+    align-items: start;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    min-width: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  /* Inline Baseline Bar */
+  .baseline-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .mini-ctrl {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mini-ctrl label {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  .mini-ctrl small {
+    display: block;
+    font-size: 10.5px;
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .num-input {
+    width: 82px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elev);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* YAML Editor */
+  .code-editor {
+    width: 100%;
+    min-height: 410px;
+    resize: vertical;
+    padding: 13px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-code);
+    color: #e2e8f0;
+    font-family: var(--font-mono);
+    font-size: 12.2px;
+    line-height: 1.56;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+  }
+  .editor-foot {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .editor-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 12px;
+    min-width: 0;
+  }
+  .kpi.kpi-danger {
+    border-color: rgba(244, 63, 94, 0.45);
+    background: linear-gradient(155deg, rgba(244, 63, 94, 0.13), var(--bg-elev) 65%);
+  }
+  .kpi.kpi-warn {
+    border-color: rgba(245, 158, 11, 0.45);
+    background: linear-gradient(155deg, rgba(245, 158, 11, 0.12), var(--bg-elev) 65%);
+  }
+  .kpi.kpi-ok {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: linear-gradient(155deg, rgba(16, 185, 129, 0.13), var(--bg-elev) 65%);
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 850;
+    line-height: 1.2;
+    color: var(--ink);
+    word-break: break-word;
+  }
+  .kpi-sub {
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  /* SVG Chart Frame */
+  .chart-frame {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 10px 12px;
+    overflow: hidden;
+  }
+  .chart-frame svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* Findings List */
+  .findings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .finding-item {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--sky);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .finding-item.sev-critical { border-left-color: var(--crit); }
+  .finding-item.sev-high { border-left-color: var(--amber); }
+  .finding-item.sev-medium { border-left-color: var(--sky); }
+  .finding-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+  }
+  .finding-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .sev-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .sev-badge.critical { background: var(--crit-bg); color: var(--crit-bright); }
+  .sev-badge.high { background: var(--amber-bg); color: var(--amber-bright); }
+  .sev-badge.medium { background: var(--sky-bg); color: var(--sky-bright); }
+  .sev-badge.low { background: rgba(148, 163, 184, 0.16); color: var(--ink-2); }
+  .rule-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink);
+    background: rgba(148, 163, 184, 0.14);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+  .loc-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .waste-tag {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--amber-bright);
+  }
+  .finding-msg {
+    font-size: 12.5px;
+    color: var(--ink-2);
+    line-height: 1.45;
+  }
+  .finding-fix {
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: var(--emerald-bright);
+  }
+  .clean-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 10px;
+    background: var(--emerald-bg);
+    border: 1px solid rgba(16, 185, 129, 0.42);
+    color: #d1fae5;
+    font-size: 13px;
+  }
+
+  /* Diff / Patch Panel */
+  .subtabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 3px;
+  }
+  .subtab-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .subtab-btn.active {
+    background: var(--bg-card-2);
+    color: var(--ink);
+  }
+  .after-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: var(--emerald-bg);
+    border: 1px solid rgba(16, 185, 129, 0.40);
+    color: var(--emerald-bright);
+  }
+  .code-out {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 11.8px;
+    line-height: 1.5;
+    max-height: 360px;
+    overflow: auto;
+    margin: 0;
+    color: #dbeafe;
+  }
+  .diff-line {
+    display: block;
+    padding: 0 6px;
+    border-radius: 3px;
+    white-space: pre;
+  }
+  .diff-add { background: rgba(16, 185, 129, 0.16); color: #86efac; }
+  .diff-del { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+  .diff-hdr { color: #7dd3fc; font-weight: 700; }
+  .diff-ctx { color: #94a3b8; }
+
+  /* Tab 2 Calculator Controls */
+  .ctrl-group {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+  }
+  .ctrl-group:last-of-type { border-bottom: 0; }
+  .ctrl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .ctrl-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .ctrl-hint {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .range-input {
+    width: 100%;
+    accent-color: var(--emerald);
+    cursor: pointer;
+  }
+  .select-input {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-code);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12.2px;
+    font-weight: 600;
+  }
+  .rate-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .rate-table th, .rate-table td {
+    padding: 7px 8px;
+    text-align: left;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  }
+  .rate-table th {
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .rate-table td.mono { font-family: var(--font-mono); }
+  .mult-hot { color: var(--crit-bright); font-weight: 800; }
+  .mult-ok { color: var(--emerald-bright); font-weight: 700; }
+
+  /* Rules Reference Strip */
+  .rules-section {
+    margin-top: 22px;
+  }
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rule-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+    min-width: 0;
+  }
+  .rule-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .rule-card-title {
+    font-size: 12.8px;
+    font-weight: 750;
+    color: var(--ink);
+  }
+  .rule-desc {
+    margin: 0;
+    font-size: 11.8px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Pro Conversion Footer */
+  .pro-section {
+    margin-top: 28px;
+    padding: 24px 0 34px;
+    border-top: 1px solid var(--border);
+  }
+  .pro-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .pro-head h2 {
+    margin: 0 0 4px;
+    font-size: clamp(19px, 2.3vw, 24px);
+    letter-spacing: -0.02em;
+  }
+  .pro-head p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    max-width: 68ch;
+  }
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .tier-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+  }
+  .tier-card.featured {
+    border-color: rgba(16, 185, 129, 0.55);
+    background: linear-gradient(160deg, rgba(16, 185, 129, 0.12), rgba(16, 25, 43, 0.96) 54%);
+    box-shadow: 0 10px 30px rgba(16, 185, 129, 0.12);
+  }
+  .tier-badge {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--ink-2);
+    margin-bottom: 8px;
+  }
+  .tier-card.featured .tier-badge {
+    background: rgba(16, 185, 129, 0.22);
+    color: var(--emerald-bright);
+  }
+  .tier-name { margin: 0 0 4px; font-size: 16px; font-weight: 800; }
+  .tier-price {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 850;
+    margin: 4px 0 10px;
+    color: var(--ink);
+  }
+  .tier-price span { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  .tier-list {
+    margin: 0;
+    padding-left: 17px;
+    font-size: 12.5px;
+    color: var(--ink-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .tier-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 750;
+    text-align: center;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card-2);
+    color: var(--ink);
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .tier-cta:hover { text-decoration: none; border-color: var(--emerald); background: rgba(16, 185, 129, 0.14); }
+  .tier-cta.primary {
+    border: 0;
+    background: linear-gradient(135deg, #10b981, #0ea5e9);
+    color: #031510;
+    font-weight: 850;
+  }
+  .tier-cta.primary:hover { filter: brightness(1.08); }
+
+  .invoice-bar {
+    margin-top: 14px;
+    padding: 12px 15px;
+    border-radius: 10px;
+    background: rgba(13, 21, 38, 0.78);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--ink-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .scope-note {
+    margin-top: 12px;
+    font-size: 11.8px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  footer.site-foot {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Responsive */
+  @media (max-width: 1040px) {
+    .grid-audit, .grid-calc, .tier-grid, .rules-grid { grid-template-columns: minmax(0, 1fr); }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .container { padding: 0 14px; }
+    .topbar { position: static; }
+    .topbar-inner { padding: 10px 0; gap: 8px; flex-wrap: nowrap; }
+    .meta-pill, .cli-chip, .ver-pill { display: none; }
+    .brand { font-size: 15px; gap: 7px; white-space: nowrap; }
+    .topbar-actions { flex-wrap: nowrap; gap: 6px; flex-shrink: 0; }
+    .nav-link { padding: 6px 9px; font-size: 11.5px; }
+    .hero { padding: 14px 0 10px; }
+    .tablist { width: 100%; }
+    .tab-btn { flex: 1 1 auto; justify-content: center; padding: 9px 10px; font-size: 12.2px; }
+    .rate-toggle-wrap { width: 100%; justify-content: space-between; gap: 4px; }
+    .rate-label { display: none; }
+    .rate-btn { flex: 1 1 0; font-size: 10.8px; padding: 6px 6px; white-space: nowrap; text-align: center; }
+    .baseline-row { grid-template-columns: minmax(0, 1fr); }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-val { font-size: 16px; }
+    .card { padding: 13px; }
+    .code-editor { min-height: 290px; font-size: 11.5px; }
+    .preset-btn { width: 100%; justify-content: space-between; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#top" aria-label="RunnerBillGuard Home">
+      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="rbgGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#10b981" />
+            <stop offset="100%" stop-color="#f59e0b" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="14" fill="#0d1526" stroke="rgba(148,163,184,0.28)" stroke-width="2" />
+        <path d="M32 8L52 16.5V31c0 13-8.5 22.5-20 25.8C20.5 53.5 12 44 12 31V16.5L32 8z" fill="none" stroke="url(#rbgGrad)" stroke-width="4" stroke-linejoin="round" />
+        <rect x="20" y="34" width="6" height="12" rx="2" fill="#10b981" />
+        <rect x="29" y="26" width="6" height="20" rx="2" fill="#f59e0b" />
+        <rect x="38" y="19" width="6" height="27" rx="2" fill="#f43f5e" />
+      </svg>
+      <span>RunnerBillGuard</span>
+      <span class="ver-pill">v1.0.0</span>
+      <span class="meta-pill">MIT &middot; 0 Deps &middot; 100% Client-Side</span>
+    </a>
+
+    <div class="topbar-actions">
+      <div class="cli-chip">
+        <span>uses: Maffiay/runnerbill-guard-action@v1</span>
+        <button type="button" class="btn-mini" data-copy-text="uses: Maffiay/runnerbill-guard-action@v1">Copy</button>
+      </div>
+      <a class="nav-link" href="https://github.com/Maffiay/runnerbill-guard-action" target="_blank" rel="noopener noreferrer">GitHub Action</a>
+      <a class="nav-link pro-cta" href="#pro-suite">Offline Pro</a>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+  <section class="hero">
+    <div class="eyebrow"><span class="dot-live" aria-hidden="true"></span> Interactive GitHub Actions CI FinOps Playground</div>
+    <h1>Stop Silent GitHub Actions Cost Traps From Burning <span class="hl">$1,000+/mo</span>.</h1>
+    <p>
+      Paste any <code>.github/workflows/*.yml</code> to run RunnerBillGuard's deterministic pure-JS YAML parser and 10 FinOps billing rules (<code>RBG-001</code>..<code>RBG-010</code>) completely offline in your browser — catching 360-minute default hangs, missing <code>concurrency</code> auto-cancel, 10&times; <code>macos-latest</code> spend (<code>$0.062/min</code> vs <code>$0.006/min</code> Linux), uncached <code>npm ci</code> / Docker builds, and <code>push</code>+<code>pull_request</code> double triggers with copy-paste hardened YAML diffs.
+    </p>
+    <div class="trust-strip">
+      <span class="trust-tag">100% Browser-Local (Zero Uploads)</span>
+      <span class="trust-tag">Official 2026 &amp; Classic Rate Cards</span>
+      <span class="trust-tag">10 Deterministic FinOps Rules</span>
+      <span class="trust-tag">Live Verified Fixed YAML Diff</span>
+    </div>
+
+    <div class="tabs-wrap">
+      <div class="tablist" role="tablist" aria-label="RunnerBillGuard Playground Modes">
+        <button type="button" class="tab-btn" id="tab-auditor" role="tab" aria-selected="true" aria-controls="panel-auditor" data-tab="auditor">
+          <span>1. Live YAML Cost-Trap Auditor</span>
+          <span class="tab-badge">10 Rules + Diff</span>
+        </button>
+        <button type="button" class="tab-btn" id="tab-calc" role="tab" aria-selected="false" aria-controls="panel-calc" data-tab="calc">
+          <span>2. Monthly Runner Bill Calculator</span>
+          <span class="tab-badge">2026 Rates</span>
+        </button>
+      </div>
+
+      <div class="rate-toggle-wrap" role="group" aria-label="GitHub Actions Runner Pricing Profile">
+        <span class="rate-label">Rate Card:</span>
+        <button type="button" class="rate-btn active" id="rate-2026" data-profile="2026">2026 ($0.006 / $0.062)</button>
+        <button type="button" class="rate-btn" id="rate-classic" data-profile="classic">Classic ($0.008 / $0.080)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 1: PASTE-YOUR-WORKFLOW LIVE YAML AUDITOR ==================== -->
+  <section id="panel-auditor" class="panel active" role="tabpanel" aria-labelledby="tab-auditor">
+    <div class="presets-row" aria-label="1-Click Workflow Presets">
+      <span class="presets-label">Presets:</span>
+      <button type="button" class="preset-btn danger-preset active" id="preset-macos" data-preset="macos">
+        <span>Runaway macOS Matrix</span>
+        <span class="preset-pill" id="pill-macos">$1,010/mo Trap</span>
+      </button>
+      <button type="button" class="preset-btn warn-preset" id="preset-concurrency" data-preset="concurrency">
+        <span>Missing concurrency + timeout-minutes</span>
+        <span class="preset-pill" id="pill-concurrency">$415/mo</span>
+      </button>
+      <button type="button" class="preset-btn safe-preset" id="preset-lean" data-preset="lean">
+        <span>Hardened Lean CI</span>
+        <span class="preset-pill" id="pill-lean">$0/mo &middot; 100/100</span>
+      </button>
+    </div>
+
+    <div class="grid-audit">
+      <!-- Left Column: Editor + Baseline Controls -->
+      <div class="stack">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Paste Your <code>.github/workflows/*.yml</code></h2>
+            <span class="card-sub" id="editor-meta">2 jobs &middot; 10 matrix legs</span>
+          </div>
+
+          <div class="baseline-row">
+            <div class="mini-ctrl">
+              <label for="audit-runs">Monthly Workflow Runs<small>e.g. 240 = ~8 PRs/pushes per day</small></label>
+              <input id="audit-runs" class="num-input" type="number" min="1" max="50000" step="10" value="240" />
+            </div>
+            <div class="mini-ctrl">
+              <label for="audit-mins">Baseline Job Duration (min)<small>Billed rounded up per whole minute</small></label>
+              <input id="audit-mins" class="num-input" type="number" min="1" max="120" step="1" value="6" />
+            </div>
+          </div>
+
+          <textarea id="yaml-input" class="code-editor" spellcheck="false" aria-label="GitHub Actions workflow YAML input"></textarea>
+
+          <div class="editor-foot">
+            <span id="parse-status">Parsed cleanly (0 YAML warnings) &middot; Pure-JS local engine</span>
+            <div class="editor-actions">
+              <button type="button" class="btn-mini" id="btn-apply-fix">Apply Hardened YAML to Editor</button>
+              <button type="button" class="btn-mini" id="btn-copy-input">Copy Input</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Copy-Paste Fixed YAML Diff Card -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Auto-Generated Hardened Fix &amp; Diff</h2>
+              <span class="card-sub">Deterministic 1-click patch verified against all 10 rules</span>
+            </div>
+            <span class="after-pill" id="after-fix-pill">After Fix: 0 traps &middot; 100/100</span>
+          </div>
+
+          <div class="card-head" style="margin-bottom: 10px;">
+            <div class="subtabs" role="tablist" aria-label="Fix Output Views">
+              <button type="button" class="subtab-btn active" data-outview="diff">Unified Diff (-/+)</button>
+              <button type="button" class="subtab-btn" data-outview="fixed">Copy-Paste Fixed YAML</button>
+              <button type="button" class="subtab-btn" data-outview="action">CI Action Gate YAML</button>
+            </div>
+            <button type="button" class="btn-mini" id="btn-copy-output">Copy Output</button>
+          </div>
+
+          <pre id="code-output" class="code-out" aria-live="polite"></pre>
+        </div>
+      </div>
+
+      <!-- Right Column: KPIs, Inline SVG Monthly Waste Chart, Detailed Findings -->
+      <div class="stack">
+        <div class="kpi-grid">
+          <div class="kpi" id="kpi-score-card">
+            <div class="kpi-label">FinOps Score</div>
+            <div class="kpi-val" id="kpi-score">0 / 100</div>
+            <div class="kpi-sub" id="kpi-score-sub">Gate: FAIL</div>
+          </div>
+          <div class="kpi kpi-danger" id="kpi-monthly-card">
+            <div class="kpi-label">Est. Monthly Waste</div>
+            <div class="kpi-val" id="kpi-monthly">$0</div>
+            <div class="kpi-sub" id="kpi-monthly-sub">Range: $0 &ndash; $0/mo</div>
+          </div>
+          <div class="kpi kpi-warn" id="kpi-annual-card">
+            <div class="kpi-label">Annualized Bleed</div>
+            <div class="kpi-val" id="kpi-annual">$0/yr</div>
+            <div class="kpi-sub" id="kpi-annual-sub">Private repo overage</div>
+          </div>
+          <div class="kpi" id="kpi-hang-card">
+            <div class="kpi-label">360m Hang Risk</div>
+            <div class="kpi-val" id="kpi-hang">$0.00</div>
+            <div class="kpi-sub" id="kpi-hang-sub">Per hung job</div>
+          </div>
+        </div>
+
+        <!-- Inline SVG Monthly USD Waste Bar Chart -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Monthly USD Waste Breakdown by Billing Trap</h2>
+            <span class="card-sub" id="chart-sub">2026 Rate Card &middot; Conservative Min &ndash; Upper Max</span>
+          </div>
+          <div class="chart-frame" id="waste-chart-wrap" aria-label="Monthly USD waste bar chart by rule"></div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#f43f5e"></span>Critical</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#f59e0b"></span>High</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#38bdf8"></span>Medium</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:rgba(148,163,184,0.38)"></span>Upper Monthly Range</span>
+          </div>
+        </div>
+
+        <!-- Findings List -->
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Detected Billing Traps (<span id="findings-count">0</span>)</h2>
+            <span class="card-sub" id="severity-summary">0 Critical &middot; 0 High &middot; 0 Medium</span>
+          </div>
+          <div id="findings-list" class="findings-list" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: MONTHLY RUNNER BILL CALCULATOR ==================== -->
+  <section id="panel-calc" class="panel" role="tabpanel" aria-labelledby="tab-calc">
+    <div class="grid-calc">
+      <!-- Left: Interactive Sliders -->
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Private-Repo CI Workload Parameters</h2>
+          <span class="card-sub" id="calc-profile-label">2026 Official Rates</span>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-runner" class="ctrl-label">Primary Runner Tier<span class="ctrl-hint">macOS standard is 10.33&times; Linux on 2026 rates (10&times; Classic)</span></label>
+          </div>
+          <select id="calc-runner" class="select-input">
+            <option value="macos-standard" selected>macos-latest (3/4-core macOS — $0.062/min | 10.33x Linux)</option>
+            <option value="macos-large">macos-latest-large (12-core macOS — $0.077/min | 12.83x)</option>
+            <option value="macos-xlarge">macos-latest-xlarge (M2 Pro — $0.102/min | 17.0x)</option>
+            <option value="windows-2core">windows-latest (2-core Windows — $0.010/min | 1.67x)</option>
+            <option value="ubuntu-2core">ubuntu-latest (2-core Linux — $0.006/min | 1.0x)</option>
+            <option value="ubuntu-slim">ubuntu-slim (1-core Linux — $0.002/min | 0.33x)</option>
+            <option value="ubuntu-4core">ubuntu-latest-4-cores (4-core Linux — $0.012/min | 2.0x)</option>
+            <option value="ubuntu-8core">ubuntu-latest-8-cores (8-core Linux — $0.022/min | 3.67x)</option>
+            <option value="ubuntu-16core">ubuntu-latest-16-cores (16-core Linux — $0.042/min | 7.0x)</option>
+            <option value="ubuntu-32core">ubuntu-latest-32-cores (32-core Linux — $0.082/min | 13.67x)</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-runs" class="ctrl-label">Monthly Workflow Runs<span class="ctrl-hint">PR pushes, main merges, or scheduled cron jobs</span></label>
+            <input id="calc-runs" class="num-input" type="number" min="10" max="20000" step="10" value="250" />
+          </div>
+          <input id="calc-runs-range" class="range-input" type="range" min="10" max="2000" step="10" value="250" aria-label="Monthly workflow runs slider" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-mins" class="ctrl-label">Avg Job Runtime (Minutes)<span class="ctrl-hint">GitHub rounds EVERY job up to the next whole minute</span></label>
+            <input id="calc-mins" class="num-input" type="number" min="1" max="120" step="1" value="8" />
+          </div>
+          <input id="calc-mins-range" class="range-input" type="range" min="1" max="45" step="1" value="8" aria-label="Average job runtime slider" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-legs" class="ctrl-label">Matrix Legs per Run<span class="ctrl-hint">e.g. 3 OS &times; 3 Node versions = 9 jobs per push</span></label>
+            <input id="calc-legs" class="num-input" type="number" min="1" max="32" step="1" value="6" />
+          </div>
+          <input id="calc-legs-range" class="range-input" type="range" min="1" max="18" step="1" value="6" aria-label="Matrix legs slider" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-hangs" class="ctrl-label">Hung Jobs / Month (No <code>timeout-minutes</code>)<span class="ctrl-hint">Each 360-min default hang burns 6 full hours</span></label>
+            <input id="calc-hangs" class="num-input" type="number" min="0" max="20" step="1" value="2" />
+          </div>
+          <input id="calc-hangs-range" class="range-input" type="range" min="0" max="10" step="1" value="2" aria-label="Hung jobs per month slider" />
+        </div>
+
+        <div class="ctrl-group">
+          <div class="ctrl-top">
+            <label for="calc-gb" class="ctrl-label">Artifact Upload / Day (GB)<span class="ctrl-hint">90-day default retention vs 7-day @ $0.25/GB-month</span></label>
+            <input id="calc-gb" class="num-input" type="number" min="0" max="50" step="0.5" value="2" />
+          </div>
+          <input id="calc-gb-range" class="range-input" type="range" min="0" max="20" step="0.5" value="2" aria-label="Daily artifact GB slider" />
+        </div>
+      </div>
+
+      <!-- Right: Calculator Output, Comparison SVG & Official Rate Table -->
+      <div class="stack">
+        <div class="kpi-grid">
+          <div class="kpi kpi-danger">
+            <div class="kpi-label">Unhardened Bill</div>
+            <div class="kpi-val" id="calc-cur-mo">$0</div>
+            <div class="kpi-sub" id="calc-cur-sub">Compute + hangs + storage</div>
+          </div>
+          <div class="kpi kpi-ok">
+            <div class="kpi-label">Hardened Lean Bill</div>
+            <div class="kpi-val" id="calc-opt-mo">$0</div>
+            <div class="kpi-sub">Ubuntu + cache + timeout + 7d</div>
+          </div>
+          <div class="kpi kpi-warn">
+            <div class="kpi-label">Monthly Savings</div>
+            <div class="kpi-val" id="calc-save-mo">$0</div>
+            <div class="kpi-sub" id="calc-save-pct">0% bill reduction</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Annual Savings</div>
+            <div class="kpi-val" id="calc-save-yr">$0</div>
+            <div class="kpi-sub" id="calc-roi-note">Pays back Pro in &lt;1 day</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Before vs. After FinOps Optimization (Monthly USD)</h2>
+            <span class="card-sub">Compute + 360m Hang Exposure + Artifact Storage</span>
+          </div>
+          <div class="chart-frame" id="calc-chart-wrap" aria-label="Before and after monthly runner bill bar chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Official GitHub Actions Runner Rate Card</h2>
+            <span class="card-sub">Private Repo Overage Rates</span>
+          </div>
+          <div style="overflow-x:auto">
+          <table class="rate-table">
+            <thead>
+              <tr>
+                <th>Runner Tier</th>
+                <th>2026 Rate</th>
+                <th>Classic Rate</th>
+                <th>vs Linux</th>
+                <th>360m Hang</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">ubuntu-slim (1c)</td>
+                <td class="mono">$0.002/m</td>
+                <td class="mono">$0.004/m</td>
+                <td class="mono mult-ok">0.33&times;</td>
+                <td class="mono">$0.72</td>
+              </tr>
+              <tr>
+                <td class="mono">ubuntu-latest (2c)</td>
+                <td class="mono">$0.006/m</td>
+                <td class="mono">$0.008/m</td>
+                <td class="mono mult-ok">1.0&times;</td>
+                <td class="mono">$2.16</td>
+              </tr>
+              <tr>
+                <td class="mono">windows-latest (2c)</td>
+                <td class="mono">$0.010/m</td>
+                <td class="mono">$0.016/m</td>
+                <td class="mono">1.67&times;</td>
+                <td class="mono">$3.60</td>
+              </tr>
+              <tr>
+                <td class="mono">macos-latest (3/4c)</td>
+                <td class="mono mult-hot">$0.062/m</td>
+                <td class="mono mult-hot">$0.080/m</td>
+                <td class="mono mult-hot">10.33&times;</td>
+                <td class="mono mult-hot">$22.32</td>
+              </tr>
+              <tr>
+                <td class="mono">macos-latest-xlarge</td>
+                <td class="mono mult-hot">$0.102/m</td>
+                <td class="mono mult-hot">$0.160/m</td>
+                <td class="mono mult-hot">17.0&times;</td>
+                <td class="mono mult-hot">$36.72</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 10 RULES QUICK REFERENCE ==================== -->
+  <section class="rules-section" aria-label="10 Deterministic FinOps Rules">
+    <div class="card-head">
+      <h2 class="card-title">10 Deterministic GitHub Actions Billing Traps Enforced in CI</h2>
+      <span class="card-sub">Same exact rule engine runs offline inside Maffiay/runnerbill-guard-action@v1</span>
+    </div>
+    <div class="rules-grid">
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-001</code> Missing <code>timeout-minutes</code></span><span class="sev-badge high">High</span></div>
+        <p class="rule-desc">Catches jobs defaulting to 360 min (6 hours) — up to $22.32 (2026) / $28.80 (Classic) per hung macOS job.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-002</code> Missing <code>concurrency</code> Auto-Cancel</span><span class="sev-badge high">High</span></div>
+        <p class="rule-desc">Detects PR/push workflows missing <code>cancel-in-progress: true</code> that burn 20%–42% duplicate minutes on force-pushes.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-003</code> Uncached <code>npm ci</code> / Toolchain / Docker Builds</span><span class="sev-badge medium">Med / High</span></div>
+        <p class="rule-desc">Flags uncached <code>setup-node</code>, <code>setup-python</code>, <code>setup-go</code>, <code>setup-java</code>, Cargo, and Docker build steps.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-004</code> Unfiltered <code>push</code> + <code>pull_request</code> Triggers</span><span class="sev-badge medium">Med / High</span></div>
+        <p class="rule-desc">Catches double-triggered PR+push workflows and missing <code>paths-ignore</code> burning CI on <code>README.md</code> &amp; <code>docs/**</code> edits.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-005</code> Over-Provisioned 10&times; macOS / Windows Runner</span><span class="sev-badge critical">Critical</span></div>
+        <p class="rule-desc">Flags pure JS/TS/Python/Go lint or unit tests on <code>macos-*</code> ($0.062/min) while respecting real <code>xcodebuild</code>/Swift jobs.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-006</code> Matrix Explosion &amp; <code>fail-fast: false</code></span><span class="sev-badge critical">Crit / High</span></div>
+        <p class="rule-desc">Catches OS &times; version matrix blowups and <code>fail-fast: false</code> compounding GitHub's whole-minute job rounding.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-007</code> 90-Day Default Artifact Retention</span><span class="sev-badge high">High</span></div>
+        <p class="rule-desc">Flags <code>actions/upload-artifact</code> omitting <code>retention-days</code> (or &gt;14d), leaking $0.25/GB-month storage (~12.8&times; 7d).</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-008</code> Redundant <code>fetch-depth: 0</code> Full Clone</span><span class="sev-badge medium">Medium</span></div>
+        <p class="rule-desc">Detects full git history clones on non-release CI jobs inflating startup time and crossing whole-minute billing ticks.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-009</code> Floating <code>@main</code> / <code>@master</code> Action Refs</span><span class="sev-badge high">High</span></div>
+        <p class="rule-desc">Flags mutable branch refs risking supply-chain hijacks, surprise breaking reruns, and runner tool-cache invalidation.</p>
+      </div>
+      <div class="rule-card">
+        <div class="rule-card-head"><span class="rule-card-title"><code>RBG-010</code> High-Frequency <code>cron</code> Polling Bleed</span><span class="sev-badge critical">Critical</span></div>
+        <p class="rule-desc">Catches <code>*/5</code>, <code>*/10</code>, <code>*/15</code> schedules firing 2,880–8,640 runs/mo — silently burning $100–$1,000+/mo on private repos.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TASTEFUL PRO CONVERSION FOOTER ==================== -->
+  <section id="pro-suite" class="pro-section" aria-label="Free Core and Offline Pro Licensing">
+    <div class="pro-head">
+      <div>
+        <h2>Enforce FinOps Guardrails Automatically on Every Pull Request</h2>
+        <p>
+          Free MIT Core protects up to 5 workflows per repository with zero telemetry. Upgrade once for unlimited org-wide multi-repo FinOps audits, GitHub Security SARIF 2.1.0, CFO CSV registers, SHA-256 executive reports, and live 30-day GitHub Actions API calibration — unlocked offline with an air-gapped ES256 key.
+        </p>
+      </div>
+    </div>
+
+    <div class="tier-grid">
+      <div class="tier-card">
+        <div>
+          <span class="tier-badge">Open Source</span>
+          <h3 class="tier-name">Free Core (MIT)</h3>
+          <div class="tier-price">$0 <span>forever &middot; zero deps</span></div>
+          <ul class="tier-list">
+            <li>All 10 deterministic FinOps rules (<code>RBG-001</code>..<code>RBG-010</code>)</li>
+            <li>Official 2026 &amp; Classic runner rate cards</li>
+            <li><code>$GITHUB_STEP_SUMMARY</code> + PR annotations + YAML patches</li>
+            <li>Sticky PR savings comment (up to 5 workflows / 1 repo)</li>
+          </ul>
+        </div>
+        <a class="tier-cta" href="https://github.com/Maffiay/runnerbill-guard-action" target="_blank" rel="noopener noreferrer">Add GitHub Action (Free MIT)</a>
+      </div>
+
+      <div class="tier-card">
+        <div>
+          <span class="tier-badge">Single Tool Pro</span>
+          <h3 class="tier-name">RunnerBillGuard Lifetime Pro</h3>
+          <div class="tier-price">&yen;108 <span>/ ~$15 USD one-time</span></div>
+          <ul class="tier-list">
+            <li>Unlimited workflows &amp; multi-repo org scanning (<code>repo-paths</code>)</li>
+            <li>GitHub Security Tab <strong>SARIF 2.1.0</strong> + formula-safe CFO CSV</li>
+            <li><strong>SHA-256 Sealed</strong> Executive FinOps Markdown Report</li>
+            <li>Live 30-day GitHub API run calibration + monthly waste budget gate</li>
+            <li>Air-gapped offline ES256 key &mdash; zero subscriptions, zero phone-home</li>
+          </ul>
+        </div>
+        <a class="tier-cta" href="https://mbd.pub/o/bread/YZaZmZ1ubQ==" target="_blank" rel="noopener noreferrer">Get Single Tool Pro (&yen;108 / ~$15)</a>
+      </div>
+
+      <div class="tier-card featured">
+        <div>
+          <span class="tier-badge">Best Value &middot; Save 63%</span>
+          <h3 class="tier-name">All-5 DevOps Pro Suite</h3>
+          <div class="tier-price">&yen;198 <span>/ ~$27 USD one-time</span></div>
+          <ul class="tier-list">
+            <li>Unlocks <strong>all 5</strong> air-gapped DevOps FinOps &amp; SRE tools:</li>
+            <li><strong>RunnerBillGuard</strong> + <strong>MetricGuard v1.1</strong> + <strong>PayPageGuard</strong></li>
+            <li><strong>BackupGrid</strong> + <strong>ChronoLedger</strong> lifetime offline ES256 keys</li>
+            <li>Unlimited org repositories, SARIF 2.1.0, CFO registers &amp; budget gates</li>
+            <li>One-time purchase &mdash; zero recurring SaaS seat fees</li>
+          </ul>
+        </div>
+        <a class="tier-cta primary" href="https://mbd.pub/o/bread/YZaZmZ1vZA==" target="_blank" rel="noopener noreferrer">Get All-5 DevOps Suite (&yen;198 / ~$27)</a>
+      </div>
+    </div>
+
+    <div class="invoice-bar">
+      <div>
+        <strong>Global USD / PayPal / Company Invoice?</strong> Email
+        <a href="mailto:yao542223031@gmail.com"><code>yao542223031@gmail.com</code></a>
+        with your team name and selected license for direct offline <code>ES256</code> key fulfillment.
+      </div>
+      <a href="https://github.com/Maffiay/runnerbill-guard-action" target="_blank" rel="noopener noreferrer">github.com/Maffiay/runnerbill-guard-action &rarr;</a>
+    </div>
+
+    <p class="scope-note">
+      <strong>Honest Scope Disclosure:</strong> Static USD waste figures represent conservative-to-upper monthly estimate ranges for private-repository overage billing based on workflow topology, runner multipliers, matrix fan-out, and cron cadence. Standard GitHub-hosted runners remain free on public repositories; larger runners are billed on both public and private repositories. Enable Pro <code>use-api-calibration: true</code> inside the GitHub Action to calibrate against your actual last 30 days of workflow runs.
+    </p>
+
+    <footer class="site-foot">
+      <span>RunnerBillGuard v1.0.0 &middot; MIT License &middot; 100% Client-Side (Zero Cookies, Zero CDNs, Zero Tracking)</span>
+      <span>
+        <a href="https://github.com/Maffiay/runnerbill-guard-action" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+        &middot;
+        <a href="https://mbd.pub/o/bread/YZaZmZ1ubQ==" target="_blank" rel="noopener noreferrer">Single Pro (&yen;108)</a>
+        &middot;
+        <a href="https://mbd.pub/o/bread/YZaZmZ1vZA==" target="_blank" rel="noopener noreferrer">All-5 Suite (&yen;198)</a>
+        &middot;
+        <a href="mailto:yao542223031@gmail.com">Invoice / Support</a>
+      </span>
+    </footer>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===================== 1. PRICING ENGINE (Exact Parity w/ src/pricing.mjs) ===================== */
+  const PRICING_PROFILES = {
+    '2026': {
+      id: '2026',
+      label: 'GitHub Actions Official 2026 Rate Card (Eff. Jan 1, 2026)',
+      shortLabel: '2026 Rate Card',
+      storagePerGbMonth: 0.25,
+      rates: {
+        'ubuntu-slim': 0.002,
+        'ubuntu-arm': 0.005,
+        'ubuntu-2core': 0.006,
+        'ubuntu-4core': 0.012,
+        'ubuntu-8core': 0.022,
+        'ubuntu-16core': 0.042,
+        'ubuntu-32core': 0.082,
+        'ubuntu-64core': 0.162,
+        'ubuntu-96core': 0.252,
+        'windows-2core': 0.010,
+        'windows-4core': 0.022,
+        'windows-8core': 0.042,
+        'windows-16core': 0.082,
+        'windows-32core': 0.162,
+        'windows-64core': 0.322,
+        'windows-96core': 0.552,
+        'macos-standard': 0.062,
+        'macos-large': 0.077,
+        'macos-xlarge': 0.102,
+        'self-hosted': 0.0
+      }
+    },
+    classic: {
+      id: 'classic',
+      label: 'GitHub Actions Classic 1x/2x/10x Rate Card ($0.008 / $0.016 / $0.080)',
+      shortLabel: 'Classic Rate Card',
+      storagePerGbMonth: 0.25,
+      rates: {
+        'ubuntu-slim': 0.004,
+        'ubuntu-arm': 0.008,
+        'ubuntu-2core': 0.008,
+        'ubuntu-4core': 0.016,
+        'ubuntu-8core': 0.032,
+        'ubuntu-16core': 0.064,
+        'ubuntu-32core': 0.128,
+        'ubuntu-64core': 0.256,
+        'ubuntu-96core': 0.384,
+        'windows-2core': 0.016,
+        'windows-4core': 0.032,
+        'windows-8core': 0.064,
+        'windows-16core': 0.128,
+        'windows-32core': 0.256,
+        'windows-64core': 0.512,
+        'windows-96core': 0.768,
+        'macos-standard': 0.080,
+        'macos-large': 0.120,
+        'macos-xlarge': 0.160,
+        'self-hosted': 0.0
+      }
+    }
+  };
+
+  function roundUsd(n) {
+    return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  }
+
+  function fmtUsd(n, decimals) {
+    const d = decimals === undefined ? 2 : decimals;
+    return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+
+  function fmtUsdCompact(n) {
+    const v = Number(n || 0);
+    if (v >= 100) return '$' + Math.round(v).toLocaleString('en-US');
+    return fmtUsd(v, 2);
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function makeRunnerInfo(label, os, tier, ratePerMin, ubuntuRate, isLargerRunner) {
+    return {
+      label: label || tier,
+      os,
+      tier,
+      ratePerMin,
+      multiplierVsUbuntu: ubuntuRate > 0 ? Number((ratePerMin / ubuntuRate).toFixed(2)) : 1,
+      isSelfHosted: false,
+      isLargerRunner
+    };
+  }
+
+  function resolveRunnerPricing(runsOn, profile) {
+    const r = profile.rates;
+    const labels = Array.isArray(runsOn)
+      ? runsOn.map((x) => String(x || '').trim()).filter(Boolean)
+      : typeof runsOn === 'string'
+        ? [runsOn.trim()]
+        : runsOn && typeof runsOn === 'object' && runsOn.labels
+          ? (Array.isArray(runsOn.labels) ? runsOn.labels : [runsOn.labels]).map((x) => String(x || '').trim())
+          : ['ubuntu-latest'];
+    const joined = labels.join(' ').toLowerCase();
+
+    if (joined.includes('self-hosted')) {
+      return {
+        label: labels.join(', ') || 'self-hosted',
+        os: 'self-hosted',
+        tier: 'self-hosted',
+        ratePerMin: 0,
+        multiplierVsUbuntu: 0,
+        isSelfHosted: true,
+        isLargerRunner: false
+      };
+    }
+
+    const coreMatch = joined.match(/\b(96|64|32|16|8|4)[\s_-]?cores?\b/);
+    const cores = coreMatch ? Number(coreMatch[1]) : null;
+
+    if (joined.includes('macos')) {
+      if (/(?:^|[-_\s])(xlarge|xl|m2-?pro)(?:$|[-_\s])/i.test(joined)) {
+        return makeRunnerInfo(labels[0], 'macos', 'macos-xlarge', r['macos-xlarge'], r['ubuntu-2core'], true);
+      }
+      if (/(?:^|[-_\s])(large|l)(?:$|[-_\s])/i.test(joined) || cores === 12) {
+        return makeRunnerInfo(labels[0], 'macos', 'macos-large', r['macos-large'], r['ubuntu-2core'], true);
+      }
+      return makeRunnerInfo(labels[0], 'macos', 'macos-standard', r['macos-standard'], r['ubuntu-2core'], false);
+    }
+
+    if (joined.includes('windows')) {
+      if (cores && r['windows-' + cores + 'core'] !== undefined) {
+        return makeRunnerInfo(labels[0], 'windows', 'windows-' + cores + 'core', r['windows-' + cores + 'core'], r['ubuntu-2core'], true);
+      }
+      return makeRunnerInfo(labels[0], 'windows', 'windows-2core', r['windows-2core'], r['ubuntu-2core'], false);
+    }
+
+    if (joined.includes('slim')) {
+      return makeRunnerInfo(labels[0], 'linux', 'ubuntu-slim', r['ubuntu-slim'], r['ubuntu-2core'], false);
+    }
+    if (cores && r['ubuntu-' + cores + 'core'] !== undefined) {
+      return makeRunnerInfo(labels[0], 'linux', 'ubuntu-' + cores + 'core', r['ubuntu-' + cores + 'core'], r['ubuntu-2core'], true);
+    }
+    if (joined.includes('-arm') || joined.includes('arm64')) {
+      return makeRunnerInfo(labels[0], 'linux', 'ubuntu-arm', r['ubuntu-arm'], r['ubuntu-2core'], false);
+    }
+    return makeRunnerInfo(labels[0] || 'ubuntu-latest', 'linux', 'ubuntu-2core', r['ubuntu-2core'], r['ubuntu-2core'], false);
+  }
+
+  function expandJobMatrix(job, profile) {
+    const matrix = job && job.strategy && job.strategy.matrix;
+    const rawRunsOn = (job && job['runs-on']) || 'ubuntu-latest';
+
+    if (!matrix || typeof matrix !== 'object') {
+      const runner = resolveRunnerPricing(rawRunsOn, profile);
+      return {
+        totalLegs: 1,
+        dimensions: {},
+        runners: [runner],
+        averageRatePerMin: runner.ratePerMin,
+        maxRatePerMin: runner.ratePerMin,
+        hasMacos: runner.os === 'macos',
+        hasWindows: runner.os === 'windows',
+        hasMultipleOs: false,
+        osValues: [runner.label],
+        nonOsProduct: 1
+      };
+    }
+
+    const dims = {};
+    const dimKeys = [];
+    for (const [k, v] of Object.entries(matrix)) {
+      if (k === 'include' || k === 'exclude') continue;
+      if (Array.isArray(v) && v.length > 0) {
+        dims[k] = v;
+        dimKeys.push(k);
+      }
+    }
+
+    let combos = [{}];
+    for (const k of dimKeys) {
+      const next = [];
+      for (const base of combos) {
+        for (const val of dims[k]) {
+          next.push(Object.assign({}, base, { [k]: val }));
+          if (next.length >= 256) break;
+        }
+        if (next.length >= 256) break;
+      }
+      combos = next;
+    }
+
+    if (Array.isArray(matrix.exclude)) {
+      combos = combos.filter((combo) => !matrix.exclude.some((ex) => {
+        if (!ex || typeof ex !== 'object') return false;
+        return Object.entries(ex).every(([ek, ev]) => String(combo[ek]) === String(ev));
+      }));
+    }
+
+    if (Array.isArray(matrix.include)) {
+      for (const inc of matrix.include) {
+        if (!inc || typeof inc !== 'object') continue;
+        const matchesExisting = combos.some((combo) =>
+          Object.entries(inc).every(([ik, iv]) => !(ik in combo) || String(combo[ik]) === String(iv))
+        );
+        if (!matchesExisting || dimKeys.length === 0) {
+          combos.push(Object.assign({}, inc));
+        } else {
+          for (const combo of combos) {
+            const allMatch = Object.entries(inc).every(([ik, iv]) => !(ik in combo) || String(combo[ik]) === String(iv));
+            if (allMatch) Object.assign(combo, inc);
+          }
+        }
+      }
+    }
+
+    if (combos.length === 0) combos = [{}];
+
+    const matrixExprMatch = typeof rawRunsOn === 'string' ? rawRunsOn.match(/\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}/) : null;
+    const runners = combos.map((combo) => {
+      if (matrixExprMatch) {
+        return resolveRunnerPricing(combo[matrixExprMatch[1]] || 'ubuntu-latest', profile);
+      }
+      return resolveRunnerPricing(rawRunsOn, profile);
+    });
+
+    const totalRate = runners.reduce((s, x) => s + x.ratePerMin, 0);
+    const maxRate = runners.reduce((m, x) => Math.max(m, x.ratePerMin), 0);
+    const osSet = new Set(runners.map((x) => x.os));
+    const osKey = matrixExprMatch ? matrixExprMatch[1] : (dims.os ? 'os' : dims.runner ? 'runner' : null);
+    const nonOsProduct = dimKeys.filter((k) => k !== osKey).reduce((p, k) => p * dims[k].length, 1);
+
+    return {
+      totalLegs: combos.length,
+      dimensions: dims,
+      runners,
+      averageRatePerMin: Number((totalRate / runners.length).toFixed(5)),
+      maxRatePerMin: maxRate,
+      hasMacos: runners.some((x) => x.os === 'macos'),
+      hasWindows: runners.some((x) => x.os === 'windows'),
+      hasMultipleOs: osSet.size > 1,
+      osValues: [...new Set(runners.map((x) => x.label))],
+      nonOsProduct
+    };
+  }
+
+  function parseCronRunsPerMonth(cronExpr) {
+    if (typeof cronExpr !== 'string') return null;
+    const parts = cronExpr.trim().split(/\s+/);
+    if (parts.length !== 5) return null;
+    const [minF, hourF, domF, monF, dowF] = parts;
+
+    function countField(field, minVal, maxVal) {
+      const rangeSize = maxVal - minVal + 1;
+      const values = new Set();
+      for (const seg of field.split(',')) {
+        const trimmed = seg.trim();
+        if (!trimmed) continue;
+        let base = trimmed;
+        let step = 1;
+        if (trimmed.includes('/')) {
+          const sp = trimmed.split('/');
+          base = sp[0];
+          step = Number(sp[1]);
+          if (!Number.isInteger(step) || step <= 0) return null;
+        }
+        let start = minVal;
+        let end = maxVal;
+        if (base === '*') {
+          start = minVal;
+          end = maxVal;
+        } else if (base.includes('-')) {
+          const ab = base.split('-').map(Number);
+          if (!Number.isInteger(ab[0]) || !Number.isInteger(ab[1])) return null;
+          start = Math.max(minVal, ab[0]);
+          end = Math.min(maxVal, ab[1]);
+        } else {
+          const single = Number(base);
+          if (!Number.isInteger(single)) return null;
+          start = single;
+          end = trimmed.includes('/') ? maxVal : single;
+        }
+        for (let v = start; v <= end; v += step) {
+          if (v >= minVal && v <= maxVal) values.add(v);
+        }
+      }
+      return values.size > 0 ? Math.min(rangeSize, values.size) : null;
+    }
+
+    const minsPerHour = countField(minF, 0, 59);
+    const hoursPerDay = countField(hourF, 0, 23);
+    const domCount = countField(domF, 1, 31);
+    const monCount = countField(monF, 1, 12);
+    const dowCount = countField(dowF, 0, 6);
+    if (minsPerHour === null || hoursPerDay === null || domCount === null || monCount === null || dowCount === null) return null;
+
+    const effectiveMinsPerHour = Math.min(12, minsPerHour);
+    let daysPerMonth = 30;
+    if (domF !== '*' && dowF === '*') daysPerMonth = Math.min(30, domCount);
+    else if (domF === '*' && dowF !== '*') daysPerMonth = (dowCount / 7) * 30;
+    else if (domF !== '*' && dowF !== '*') daysPerMonth = Math.min(30, domCount + (dowCount / 7) * 30);
+
+    const runsPerMonth = Math.round(effectiveMinsPerHour * hoursPerDay * daysPerMonth * (monCount / 12));
+    const intervalMinutes = runsPerMonth > 0 ? Number(((30 * 24 * 60) / runsPerMonth).toFixed(1)) : 43200;
+    return { cron: cronExpr.trim(), runsPerMonth, intervalMinutes, throttledByGitHub5MinFloor: minsPerHour > 12 };
+  }
+
+  /* ===================== 2. PURE-JS YAML PARSER (Exact Parity w/ src/yaml-parser.mjs) ===================== */
+  function stripYamlComment(line) {
+    let inSingle = false;
+    let inDouble = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inSingle) {
+        if (ch === "'") {
+          if (line[i + 1] === "'") i++;
+          else inSingle = false;
+        }
+        continue;
+      }
+      if (inDouble) {
+        if (ch === '\\') { i++; continue; }
+        if (ch === '"') inDouble = false;
+        continue;
+      }
+      if (ch === "'") inSingle = true;
+      else if (ch === '"') inDouble = true;
+      else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i).trimEnd();
+    }
+    return line.trimEnd();
+  }
+
+  function findMappingColon(str) {
+    let inSingle = false, inDouble = false, bd = 0, cd = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (inSingle) {
+        if (ch === "'") { if (str[i + 1] === "'") i++; else inSingle = false; }
+        continue;
+      }
+      if (inDouble) {
+        if (ch === '\\') { i++; continue; }
+        if (ch === '"') inDouble = false;
+        continue;
+      }
+      if (ch === "'") inSingle = true;
+      else if (ch === '"') inDouble = true;
+      else if (ch === '[') bd++;
+      else if (ch === ']') bd = Math.max(0, bd - 1);
+      else if (ch === '{') cd++;
+      else if (ch === '}') cd = Math.max(0, cd - 1);
+      else if (ch === ':' && bd === 0 && cd === 0) {
+        const next = str[i + 1];
+        if (next === undefined || next === ' ' || next === '\t') return i;
+      }
+    }
+    return -1;
+  }
+
+  function unquoteKey(raw) {
+    const s = raw.trim();
+    if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) return s.slice(1, -1).replace(/''/g, "'");
+    if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+      try { return JSON.parse(s); } catch { return s.slice(1, -1); }
+    }
+    return s;
+  }
+
+  function splitTopLevelCommas(str) {
+    const parts = [];
+    let cur = '', inSingle = false, inDouble = false, bd = 0, cd = 0;
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (inSingle) {
+        cur += ch;
+        if (ch === "'") { if (str[i + 1] === "'") cur += str[++i]; else inSingle = false; }
+        continue;
+      }
+      if (inDouble) {
+        cur += ch;
+        if (ch === '\\' && i + 1 < str.length) cur += str[++i];
+        else if (ch === '"') inDouble = false;
+        continue;
+      }
+      if (ch === "'") { inSingle = true; cur += ch; }
+      else if (ch === '"') { inDouble = true; cur += ch; }
+      else if (ch === '[') { bd++; cur += ch; }
+      else if (ch === ']') { bd = Math.max(0, bd - 1); cur += ch; }
+      else if (ch === '{') { cd++; cur += ch; }
+      else if (ch === '}') { cd = Math.max(0, cd - 1); cur += ch; }
+      else if (ch === ',' && bd === 0 && cd === 0) { parts.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    if (cur.trim() !== '') parts.push(cur.trim());
+    return parts;
+  }
+
+  function deepClone(v) {
+    try { return structuredClone(v); } catch { return JSON.parse(JSON.stringify(v)); }
+  }
+
+  function parseScalar(raw, anchors) {
+    let s = raw.trim();
+    if (!s) return null;
+    if (/^\*[A-Za-z0-9_-]+$/.test(s)) {
+      const name = s.slice(1);
+      if (anchors && Object.prototype.hasOwnProperty.call(anchors, name)) return deepClone(anchors[name]);
+      return s;
+    }
+    let anchorName = null;
+    const am = s.match(/^&([A-Za-z0-9_-]+)(?:\s+(.*))?$/);
+    if (am) {
+      anchorName = am[1];
+      s = (am[2] || '').trim();
+      if (!s) return null;
+    }
+    let val;
+    if (s.startsWith('[') && s.endsWith(']')) {
+      const inner = s.slice(1, -1).trim();
+      val = inner ? splitTopLevelCommas(inner).map((item) => parseScalar(item, anchors)) : [];
+    } else if (s.startsWith('{') && s.endsWith('}')) {
+      const inner = s.slice(1, -1).trim();
+      const obj = {};
+      if (inner) {
+        for (const entry of splitTopLevelCommas(inner)) {
+          const colon = findMappingColon(entry);
+          if (colon !== -1) obj[unquoteKey(entry.slice(0, colon))] = parseScalar(entry.slice(colon + 1).trim(), anchors);
+        }
+      }
+      val = obj;
+    } else if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) {
+      val = s.slice(1, -1).replace(/''/g, "'");
+    } else if (s.length >= 2 && s.startsWith('"') && s.endsWith('"')) {
+      try { val = JSON.parse(s); } catch { val = s.slice(1, -1); }
+    } else if (s === 'true' || s === 'True' || s === 'TRUE') val = true;
+    else if (s === 'false' || s === 'False' || s === 'FALSE') val = false;
+    else if (s === 'null' || s === 'Null' || s === 'NULL' || s === '~') val = null;
+    else if (/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(s)) val = Number(s);
+    else val = s;
+
+    if (anchorName && anchors) anchors[anchorName] = deepClone(val);
+    return val;
+  }
+
+  function getIndent(rawLine) {
+    let c = 0;
+    while (c < rawLine.length && rawLine[c] === ' ') c++;
+    return c;
+  }
+
+  function isBlockScalarHeader(valStr) {
+    return /^[|>][+-]?\d*$/.test(valStr.trim());
+  }
+
+  function parseWorkflowYaml(text) {
+    const rawLines = String(text ?? '').replace(/\r\n/g, '\n').split('\n');
+    const linesMap = Object.create(null);
+    const errors = [];
+    const anchors = Object.create(null);
+    const entries = [];
+
+    for (let i = 0; i < rawLines.length; i++) {
+      const raw = rawLines[i];
+      if (raw.includes('\t') && /^\s*\t/.test(raw)) {
+        errors.push({ line: i + 1, message: 'Leading tab indentation detected (spaces required).' });
+      }
+      const trimmed = stripYamlComment(raw).trim();
+      if (!trimmed || trimmed === '---' || trimmed === '...') continue;
+      entries.push({ rawIndex: i, lineNo: i + 1, indent: getIndent(raw), text: trimmed, raw });
+    }
+
+    let idx = 0;
+
+    function consumeBlockScalar(parentIndent, headerRawIndex, headerStr) {
+      const isFolded = headerStr.trim().startsWith('>');
+      const chomp = headerStr.includes('-') ? 'strip' : headerStr.includes('+') ? 'keep' : 'clip';
+      const collected = [];
+      let blockIndent = null;
+      let r = headerRawIndex + 1;
+      while (r < rawLines.length) {
+        const line = rawLines[r];
+        const isBlank = line.trim() === '';
+        const ind = getIndent(line);
+        if (!isBlank && ind <= parentIndent) break;
+        if (!isBlank && blockIndent === null) blockIndent = ind;
+        collected.push(isBlank ? '' : line.slice(blockIndent !== null ? blockIndent : parentIndent + 1));
+        r++;
+      }
+      while (idx < entries.length && entries[idx].rawIndex < r) idx++;
+      let res = isFolded ? collected.join(' ').replace(/\s+/g, ' ') : collected.join('\n');
+      if (chomp === 'strip') res = res.replace(/\n+$/, '');
+      else if (chomp === 'clip') res = res.replace(/\n+$/, '') + (res.length > 0 ? '\n' : '');
+      return res;
+    }
+
+    function joinPath(prefix, key) { return prefix ? prefix + '.' + key : String(key); }
+
+    function parseNode(minIndent, pathPrefix) {
+      if (idx >= entries.length) return null;
+      const first = entries[idx];
+      if (first.indent < minIndent) return null;
+      if (first.text === '-' || first.text.startsWith('- ')) return parseSequence(first.indent, pathPrefix);
+      return parseMapping(first.indent, pathPrefix);
+    }
+
+    function parseSequence(seqIndent, pathPrefix) {
+      const arr = [];
+      while (idx < entries.length) {
+        const entry = entries[idx];
+        if (entry.indent !== seqIndent) break;
+        if (!(entry.text === '-' || entry.text.startsWith('- '))) break;
+        const itemPath = joinPath(pathPrefix, arr.length);
+        linesMap[itemPath] = entry.lineNo;
+        const afterDash = entry.text === '-' ? '' : entry.text.slice(2).trim();
+        idx++;
+        if (!afterDash) {
+          arr.push(idx < entries.length && entries[idx].indent > seqIndent ? parseNode(entries[idx].indent, itemPath) : null);
+          continue;
+        }
+        if (isBlockScalarHeader(afterDash)) {
+          arr.push(consumeBlockScalar(seqIndent, entry.rawIndex, afterDash));
+          continue;
+        }
+        const colon = findMappingColon(afterDash);
+        if (colon !== -1 && !afterDash.startsWith('{') && !afterDash.startsWith('[')) {
+          const obj = {};
+          const k = unquoteKey(afterDash.slice(0, colon));
+          const valRaw = afterDash.slice(colon + 1).trim();
+          const keyPath = joinPath(itemPath, k);
+          linesMap[keyPath] = entry.lineNo;
+          const virtualIndent = seqIndent + 2;
+          if (valRaw === '') {
+            if (idx < entries.length && entries[idx].indent > virtualIndent) obj[k] = parseNode(entries[idx].indent, keyPath);
+            else if (idx < entries.length && entries[idx].indent === virtualIndent && (entries[idx].text === '-' || entries[idx].text.startsWith('- '))) {
+              obj[k] = parseSequence(virtualIndent, keyPath);
+            } else obj[k] = null;
+          } else if (isBlockScalarHeader(valRaw)) obj[k] = consumeBlockScalar(virtualIndent, entry.rawIndex, valRaw);
+          else obj[k] = parseScalar(valRaw, anchors);
+
+          if (idx < entries.length && entries[idx].indent > seqIndent) {
+            const rest = parseMapping(entries[idx].indent, itemPath);
+            if (rest && typeof rest === 'object' && !Array.isArray(rest)) Object.assign(obj, rest);
+          }
+          arr.push(obj);
+        } else {
+          arr.push(parseScalar(afterDash, anchors));
+        }
+      }
+      return arr;
+    }
+
+    function parseMapping(mapIndent, pathPrefix) {
+      const obj = {};
+      while (idx < entries.length) {
+        const entry = entries[idx];
+        if (entry.indent < mapIndent) break;
+        if (entry.indent > mapIndent) {
+          errors.push({ line: entry.lineNo, message: 'Unexpected indentation at line ' + entry.lineNo });
+          idx++;
+          continue;
+        }
+        if (entry.text === '-' || entry.text.startsWith('- ')) break;
+        const colon = findMappingColon(entry.text);
+        if (colon === -1) {
+          errors.push({ line: entry.lineNo, message: 'Expected key:value at line ' + entry.lineNo });
+          idx++;
+          continue;
+        }
+        const key = unquoteKey(entry.text.slice(0, colon));
+        const valRaw = entry.text.slice(colon + 1).trim();
+        const keyPath = joinPath(pathPrefix, key);
+        linesMap[keyPath] = entry.lineNo;
+        idx++;
+
+        let anchorName = null;
+        let effVal = valRaw;
+        const ao = valRaw.match(/^&([A-Za-z0-9_-]+)$/);
+        if (ao) { anchorName = ao[1]; effVal = ''; }
+
+        let value;
+        if (effVal === '') {
+          if (idx < entries.length && entries[idx].indent > mapIndent) value = parseNode(entries[idx].indent, keyPath);
+          else if (idx < entries.length && entries[idx].indent === mapIndent && (entries[idx].text === '-' || entries[idx].text.startsWith('- '))) {
+            value = parseSequence(mapIndent, keyPath);
+          } else value = null;
+        } else if (isBlockScalarHeader(effVal)) value = consumeBlockScalar(mapIndent, entry.rawIndex, effVal);
+        else value = parseScalar(effVal, anchors);
+
+        if (anchorName && value !== null) anchors[anchorName] = deepClone(value);
+        if (key === '<<' && value && typeof value === 'object' && !Array.isArray(value)) {
+          for (const [mk, mv] of Object.entries(value)) {
+            if (!Object.prototype.hasOwnProperty.call(obj, mk)) obj[mk] = mv;
+          }
+        } else obj[key] = value;
+      }
+      return obj;
+    }
+
+    const data = entries.length > 0 ? parseNode(entries[0].indent, '') : {};
+    return { data: data && typeof data === 'object' ? data : {}, lines: linesMap, errors };
+  }
+
+  /* ===================== 3. 10-RULE FINOPS ANALYZER (RBG-001 .. RBG-010) ===================== */
+  const RULES_META = {
+    'RBG-001': { short: 'Missing timeout-minutes', remediation: 'Add `timeout-minutes: 15` (or tight cap) to every job.' },
+    'RBG-002': { short: 'Missing concurrency', remediation: 'Add workflow `concurrency:` with `cancel-in-progress: true`.' },
+    'RBG-003': { short: 'Uncached deps / Docker', remediation: 'Enable `cache: npm/pip` on setup actions or `type=gha` Docker cache.' },
+    'RBG-004': { short: 'Push + PR / docs trigger', remediation: 'Scope `push` to `branches: [main]` and add `paths-ignore` for docs.' },
+    'RBG-005': { short: '10x macOS / Win runner', remediation: 'Switch OS-agnostic lint/unit-test jobs to `ubuntu-latest` ($0.006/m).' },
+    'RBG-006': { short: 'Matrix / fail-fast:false', remediation: 'Enable `fail-fast: true` and limit macOS/Windows legs to latest LTS.' },
+    'RBG-007': { short: '90d artifact retention', remediation: 'Set `retention-days: 7` on `actions/upload-artifact` steps.' },
+    'RBG-008': { short: 'Full git fetch-depth:0', remediation: 'Remove `fetch-depth: 0` (use shallow default `1`) on non-release jobs.' },
+    'RBG-009': { short: 'Floating @main ref', remediation: 'Pin external actions to a tagged release or 40-char commit SHA.' },
+    'RBG-010': { short: 'High-freq cron polling', remediation: 'Throttle schedule to `0 */6 * * *` or replace with event webhooks.' }
+  };
+
+  const SEVERITY_ORDER = { critical: 4, high: 3, medium: 2, low: 1 };
+  const MACOS_NATIVE_RE = /\b(xcode|xcodebuild|xcrun|swift\b|swiftc|pod\s+install|cocoapods|fastlane|brew\s+|codesign|notarytool|simctl|pkgbuild|productbuild|create-dmg|apple-actions|ios|macos-app|electron-builder|tauri|capacitor|react-native)\b/i;
+  const WINDOWS_NATIVE_RE = /\b(msbuild|devenv|choco\s+|chocolatey|winget|signtool|makensis|nsis|wix|candle\.exe|light\.exe|vswhere|vcvars|msvc|windows-sdk|electron-builder|tauri|winui|wpf|inno|setup-msbuild)\b/i;
+  const OS_AGNOSTIC_RE = /\b(eslint|prettier|biome|oxlint|stylelint|tsc\b|typecheck|npm\s+(ci|install|run|test)|yarn\s+|pnpm\s+|bun\s+|vitest|jest|mocha|node\s+--test|pytest|ruff|flake8|black\b|mypy|pylint|golangci-lint|go\s+(test|vet|fmt)|markdownlint|actionlint|yamllint|terraform\s+(fmt|validate)|hadolint|shellcheck)\b/i;
+  const HISTORY_NEEDED_RE = /\b(semantic-release|changesets|goreleaser|release-please|release-drafter|changelog|sonar|sonarqube|codeql|gitleaks|trufflehog|git\s+(log|rev-list|blame|describe|diff\s+origin|shortlog)|nx\s+affected|turbo\b.*--filter|version-bump|conventional-changelog)\b/i;
+  const FLOATING_REF_RE = /^@(main|master|head|develop|dev|latest|trunk|next)$/i;
+
+  function normalizeTriggers(rawOn) {
+    const triggers = {};
+    if (typeof rawOn === 'string') triggers[rawOn.trim()] = {};
+    else if (Array.isArray(rawOn)) {
+      for (const item of rawOn) if (typeof item === 'string' && item.trim()) triggers[item.trim()] = {};
+    } else if (rawOn && typeof rawOn === 'object') {
+      for (const [k, v] of Object.entries(rawOn)) triggers[k] = v && typeof v === 'object' ? v : {};
+    }
+    return { triggers, names: Object.keys(triggers) };
+  }
+
+  function estimateJobMinutes(job, fallbackMinutes) {
+    const steps = Array.isArray(job && job.steps) ? job.steps : [];
+    if (steps.length === 0) return Math.max(1, Math.ceil(fallbackMinutes));
+    const text = steps.map((s) => `${(s && s.name) || ''} ${(s && s.uses) || ''} ${(s && s.run) || ''}`).join('\n').toLowerCase();
+    let mins = Math.max(2, Math.min(12, Math.ceil(steps.length * 1.1)));
+    if (/\b(docker\s+build|buildx|playwright|cypress|e2e|cargo\s+build|xcodebuild|gradle|maven)\b/.test(text)) mins = Math.max(mins, 10);
+    else if (/\b(npm\s+run\s+build|next\s+build|vite\s+build|webpack|pytest|go\s+test|cargo\s+test)\b/.test(text)) mins = Math.max(mins, 6);
+    else if (/\b(eslint|prettier|lint|typecheck|tsc|actionlint|yamllint)\b/.test(text) && steps.length <= 4) mins = Math.min(mins, 4);
+    return Math.max(1, Math.ceil((mins + fallbackMinutes) / 2));
+  }
+
+  function isJobDeploymentOnly(job, triggerInfo) {
+    const hasEnv = Boolean(job && job.environment);
+    const hasPr = Boolean(triggerInfo.triggers.pull_request || triggerInfo.triggers.pull_request_target);
+    const pushCfg = triggerInfo.triggers.push;
+    const tagOnlyPush = Boolean(pushCfg && (pushCfg.tags || pushCfg['tags-ignore']) && !pushCfg.branches);
+    return hasEnv && !hasPr && (tagOnlyPush || !pushCfg);
+  }
+
+  function analyzeWorkflow(content, profile, estimatedMonthlyRuns, estimatedJobMinutes) {
+    const parsed = parseWorkflowYaml(content);
+    const wf = parsed.data || {};
+    const lines = parsed.lines || {};
+    const findings = [];
+    const triggerInfo = normalizeTriggers(wf.on);
+    const jobsObj = wf.jobs && typeof wf.jobs === 'object' && !Array.isArray(wf.jobs) ? wf.jobs : {};
+    const jobEntries = Object.entries(jobsObj);
+
+    const jobProfiles = [];
+    let workflowTotalCostPerRun = 0;
+    let workflowTotalMatrixLegs = 0;
+    let workflowHasMacos = false;
+    let workflowHasHeavyStep = false;
+    let maxSingleHangUsd = 0;
+
+    for (const [jobId, job] of jobEntries) {
+      if (!job || typeof job !== 'object') continue;
+      const isReusableCaller = typeof job.uses === 'string' && !job.steps;
+      const matrix = expandJobMatrix(job, profile);
+      const estMins = estimateJobMinutes(job, estimatedJobMinutes);
+      const jobCostPerRun = matrix.runners.reduce((s, r) => s + r.ratePerMin * Math.ceil(estMins), 0);
+      workflowTotalCostPerRun += jobCostPerRun;
+      workflowTotalMatrixLegs += matrix.totalLegs;
+      if (matrix.hasMacos) workflowHasMacos = true;
+
+      const steps = Array.isArray(job.steps) ? job.steps : [];
+      const combinedJobText = `${wf.name || ''} ${jobId} ${job.name || ''} ${steps.map((s) => `${(s && s.name) || ''} ${(s && s.uses) || ''} ${(s && s.run) || ''}`).join(' ')}`;
+      if (steps.length >= 2 || /\b(build|test|docker|compile|install|pytest|jest|vitest|cargo|go\s+test|npm\s+ci|webpack|next)\b/i.test(combinedJobText)) {
+        workflowHasHeavyStep = true;
+      }
+
+      jobProfiles.push({
+        jobId, job, isReusableCaller, matrix, estMins, jobCostPerRun, steps, combinedJobText,
+        line: lines['jobs.' + jobId] || 1
+      });
+    }
+
+    function pushFinding(f) {
+      findings.push(Object.assign({}, f, {
+        line: Math.max(1, Number(f.line) || 1),
+        monthlyWasteMinUsd: roundUsd(Math.max(0, f.monthlyWasteMinUsd || 0)),
+        monthlyWasteMaxUsd: roundUsd(Math.max(f.monthlyWasteMinUsd || 0, f.monthlyWasteMaxUsd || 0)),
+        remediation: RULES_META[f.ruleId].remediation
+      }));
+    }
+
+    // RBG-010: High-Frequency Scheduled Cron Bleed
+    const schedules = Array.isArray(triggerInfo.triggers.schedule) ? triggerInfo.triggers.schedule : [];
+    let highestCronRunsPerMonth = 0;
+    for (let i = 0; i < schedules.length; i++) {
+      const sched = schedules[i];
+      const cronStr = typeof sched === 'string' ? sched : (sched && sched.cron);
+      const cronInfo = parseCronRunsPerMonth(cronStr);
+      if (!cronInfo) continue;
+      highestCronRunsPerMonth = Math.max(highestCronRunsPerMonth, cronInfo.runsPerMonth);
+      if (cronInfo.runsPerMonth >= 1440) {
+        const cronLine = lines[`on.schedule.${i}.cron`] || lines[`on.schedule.${i}`] || lines['on.schedule'] || lines['on'] || 1;
+        const effectiveCostPerRun = Math.max(workflowTotalCostPerRun, profile.rates['ubuntu-2core'] * 2);
+        const minPerRun = jobProfiles.reduce((s, jp) => s + jp.matrix.runners.reduce((acc, r) => acc + r.ratePerMin * Math.max(1, Math.min(2, jp.estMins)), 0), 0) || profile.rates['ubuntu-2core'];
+        const maxPerRun = Math.max(minPerRun * 1.8, effectiveCostPerRun);
+        const wasteMin = cronInfo.runsPerMonth * minPerRun * Math.max(0.7, (cronInfo.runsPerMonth - 720) / cronInfo.runsPerMonth);
+        const wasteMax = cronInfo.runsPerMonth * maxPerRun * Math.max(0.85, (cronInfo.runsPerMonth - 120) / cronInfo.runsPerMonth);
+        pushFinding({
+          ruleId: 'RBG-010',
+          severity: cronInfo.runsPerMonth >= 2880 ? 'critical' : 'high',
+          line: cronLine,
+          jobId: null,
+          message: `Scheduled cron "${cronInfo.cron}" triggers ~${cronInfo.runsPerMonth.toLocaleString()} runs/month (every ~${cronInfo.intervalMinutes} min), silently burning ${fmtUsd(wasteMin)}–${fmtUsd(wasteMax)}/month.`,
+          monthlyWasteMinUsd: wasteMin,
+          monthlyWasteMaxUsd: wasteMax
+        });
+      }
+    }
+
+    const hasPrTrigger = Boolean(triggerInfo.triggers.pull_request || triggerInfo.triggers.pull_request_target);
+    const hasPushTrigger = Boolean(triggerInfo.triggers.push);
+    const isCronOnly = schedules.length > 0 && !hasPrTrigger && !hasPushTrigger;
+    const effectiveMonthlyRuns = isCronOnly && highestCronRunsPerMonth > 0 ? highestCronRunsPerMonth : estimatedMonthlyRuns;
+
+    // RBG-002: Missing Concurrency Auto-Cancel
+    if (hasPrTrigger || hasPushTrigger) {
+      const topConc = wf.concurrency;
+      const allJobsHaveConc = jobProfiles.length > 0 && jobProfiles.every((jp) => jp.isReusableCaller || isJobDeploymentOnly(jp.job, triggerInfo) || Boolean(jp.job.concurrency));
+      const allDeployOnly = jobProfiles.length > 0 && jobProfiles.every((jp) => isJobDeploymentOnly(jp.job, triggerInfo));
+      if (!allDeployOnly && !allJobsHaveConc) {
+        let hasCancelInProgress = false;
+        if (topConc && typeof topConc === 'object') {
+          const cip = topConc['cancel-in-progress'];
+          if (cip === true || (typeof cip === 'string' && (cip.toLowerCase() === 'true' || cip.includes('${{')))) hasCancelInProgress = true;
+        }
+        if (!hasCancelInProgress) {
+          const baseMonthlySpend = workflowTotalCostPerRun * estimatedMonthlyRuns;
+          const wasteMin = Math.max(1.5, baseMonthlySpend * 0.2);
+          const wasteMax = Math.max(wasteMin * 2, baseMonthlySpend * 0.42);
+          pushFinding({
+            ruleId: 'RBG-002',
+            severity: hasPrTrigger || workflowHasMacos || workflowTotalMatrixLegs >= 3 ? 'high' : 'medium',
+            line: lines['concurrency'] || lines['on'] || 1,
+            jobId: null,
+            message: topConc
+              ? 'Workflow defines `concurrency` without `cancel-in-progress: true`, leaving obsolete runs burning duplicate minutes.'
+              : 'Workflow triggers on `' + (hasPrTrigger ? 'pull_request' : 'push') + '` without `concurrency: { cancel-in-progress: true }`, wasting ~20%–42% of minutes on force-pushes & rapid commits.',
+            monthlyWasteMinUsd: wasteMin,
+            monthlyWasteMaxUsd: wasteMax
+          });
+        }
+      }
+    }
+
+    // RBG-004: Unfiltered push / pull_request (incl. double-trigger overlap & docs-only commits)
+    if ((hasPrTrigger || hasPushTrigger) && workflowHasHeavyStep) {
+      const unfilteredTriggers = [];
+      for (const trigName of ['push', 'pull_request', 'pull_request_target']) {
+        if (!Object.prototype.hasOwnProperty.call(triggerInfo.triggers, trigName)) continue;
+        const cfg = triggerInfo.triggers[trigName] || {};
+        if (!cfg.paths && !cfg['paths-ignore'] && !cfg.tags) unfilteredTriggers.push(trigName);
+      }
+      const pushCfg = triggerInfo.triggers.push || {};
+      const hasDoubleTrigger = hasPushTrigger && hasPrTrigger && !pushCfg.branches && !pushCfg.tags;
+
+      if (unfilteredTriggers.length > 0 || hasDoubleTrigger) {
+        const baseMonthlySpend = workflowTotalCostPerRun * estimatedMonthlyRuns;
+        const wasteMin = Math.max(0.8, baseMonthlySpend * 0.1);
+        const wasteMax = Math.max(wasteMin * 2, baseMonthlySpend * 0.22);
+        const detail = hasDoubleTrigger
+          ? 'Triggers `' + unfilteredTriggers.join(', ') + '` fire BOTH `push` and `pull_request` on every PR branch commit (double-trigger) AND run full CI on `README.md` / `docs/**` edits (missing `paths-ignore`).'
+          : 'Trigger(s) `' + unfilteredTriggers.join(', ') + '` lack `paths-ignore` / `paths` filters — running heavy CI on docs-only commits (~10%–22% avoidable runs).';
+        pushFinding({
+          ruleId: 'RBG-004',
+          severity: workflowHasMacos || workflowTotalMatrixLegs >= 4 || hasDoubleTrigger ? 'high' : 'medium',
+          line: lines['on.' + (unfilteredTriggers[0] || 'push')] || lines['on'] || 1,
+          jobId: null,
+          message: detail,
+          monthlyWasteMinUsd: wasteMin,
+          monthlyWasteMaxUsd: wasteMax
+        });
+      }
+    }
+
+    // Per-Job Rules
+    const ubuntuRate = profile.rates['ubuntu-2core'];
+    for (const jp of jobProfiles) {
+      const { jobId, job, isReusableCaller, matrix, estMins, steps, combinedJobText, line: jobLine } = jp;
+      if (isReusableCaller) continue;
+
+      // RBG-001: Missing timeout-minutes
+      const rawTimeout = job['timeout-minutes'];
+      const numTimeout = typeof rawTimeout === 'number' ? rawTimeout : Number(rawTimeout);
+      const hasValidTimeout = rawTimeout !== undefined && rawTimeout !== null && !Number.isNaN(numTimeout) && numTimeout > 0 && numTimeout <= 120;
+      if (!hasValidTimeout) {
+        const hangMins = !Number.isNaN(numTimeout) && numTimeout > 120 ? numTimeout : 360;
+        const maxRunner = matrix.runners.reduce((a, b) => (b.ratePerMin > a.ratePerMin ? b : a), matrix.runners[0]);
+        const singleHang = hangMins * maxRunner.ratePerMin;
+        maxSingleHangUsd = Math.max(maxSingleHangUsd, singleHang);
+        const allLegsHang = hangMins * matrix.runners.reduce((s, r) => s + r.ratePerMin, 0);
+        pushFinding({
+          ruleId: 'RBG-001',
+          severity: matrix.hasMacos || matrix.runners.some((r) => r.isLargerRunner) || matrix.hasWindows ? 'high' : 'medium',
+          line: jobLine,
+          jobId,
+          singleHangExposureUsd: roundUsd(singleHang),
+          message: rawTimeout !== undefined
+            ? `Job \`${jobId}\` sets oversized \`timeout-minutes: ${rawTimeout}\` (${fmtUsd(singleHang)} burned per hung ${maxRunner.label} job @ $${maxRunner.ratePerMin}/min).`
+            : `Job \`${jobId}\` omits \`timeout-minutes\` (360-min default = ${fmtUsd(singleHang)} burned per hung ${maxRunner.label} job @ $${maxRunner.ratePerMin}/min).`,
+          monthlyWasteMinUsd: singleHang * 0.5,
+          monthlyWasteMaxUsd: Math.max(singleHang * 2, allLegsHang * 0.5)
+        });
+      }
+
+      // RBG-005: Over-provisioned macOS / Windows / Larger runner for OS-agnostic steps
+      const hasMacosNative = MACOS_NATIVE_RE.test(combinedJobText);
+      const hasWindowsNative = WINDOWS_NATIVE_RE.test(combinedJobText);
+      const hasOsAgnostic = OS_AGNOSTIC_RE.test(combinedJobText);
+      const isSingleExpensive = !matrix.hasMultipleOs && (matrix.hasMacos || matrix.hasWindows || matrix.runners.some((r) => r.isLargerRunner && r.ratePerMin >= ubuntuRate * 3));
+      const isLintOnlyMatrix = matrix.hasMultipleOs && (matrix.hasMacos || matrix.hasWindows) && /\b(lint|format|prettier|eslint|typecheck|tsc|markdownlint|actionlint|ruff|flake8)\b/i.test(combinedJobText) && !hasMacosNative && !hasWindowsNative;
+
+      if ((isSingleExpensive && ((matrix.hasMacos && !hasMacosNative) || (matrix.hasWindows && !hasWindowsNative) || (!matrix.hasMacos && !matrix.hasWindows && hasOsAgnostic && !/\b(docker|compile|rust|c\+\+|cmake|webpack|e2e|playwright|cypress)\b/i.test(combinedJobText)))) || isLintOnlyMatrix) {
+        const delta = matrix.runners.reduce((s, r) => s + Math.max(0, r.ratePerMin - ubuntuRate), 0);
+        const primary = matrix.runners.find((r) => r.ratePerMin > ubuntuRate) || matrix.runners[0];
+        const wasteMin = delta * Math.max(1, estMins * 0.7) * effectiveMonthlyRuns;
+        const wasteMax = delta * Math.max(2, estMins * 1.3) * effectiveMonthlyRuns;
+        pushFinding({
+          ruleId: 'RBG-005',
+          severity: matrix.hasMacos ? 'critical' : 'high',
+          line: lines['jobs.' + jobId + '.runs-on'] || jobLine,
+          jobId,
+          message: `Job \`${jobId}\` runs OS-agnostic steps on \`${primary.label}\` ($${primary.ratePerMin}/min, ${primary.multiplierVsUbuntu}x Linux) with no OS-native toolchain. Moving to \`ubuntu-latest\` ($${ubuntuRate}/min) saves ${fmtUsd(wasteMin)}–${fmtUsd(wasteMax)}/mo.`,
+          monthlyWasteMinUsd: wasteMin,
+          monthlyWasteMaxUsd: wasteMax
+        });
+      }
+
+      // RBG-006: Matrix Explosion / fail-fast: false
+      if (job.strategy && job.strategy.matrix) {
+        const failFastFalse = job.strategy['fail-fast'] === false || String(job.strategy['fail-fast']).toLowerCase() === 'false';
+        const redundantOsVer = matrix.hasMultipleOs && (matrix.hasMacos || matrix.hasWindows) && matrix.nonOsProduct >= 2 && matrix.totalLegs >= 6;
+        const largeMatrix = matrix.totalLegs >= 8;
+        const ffLarge = failFastFalse && matrix.totalLegs >= 4;
+
+        if (redundantOsVer || largeMatrix || ffLarge) {
+          const totalMatrixCostPerRun = matrix.runners.reduce((s, r) => s + r.ratePerMin * estMins, 0);
+          let lowFrac = 0.25, highFrac = 0.5;
+          if (redundantOsVer) {
+            const expCost = matrix.runners.filter((r) => r.os === 'macos' || r.os === 'windows').reduce((s, r) => s + r.ratePerMin * estMins, 0);
+            const trimRatio = (matrix.nonOsProduct - 1) / matrix.nonOsProduct;
+            const trimShare = totalMatrixCostPerRun > 0 ? (expCost * trimRatio) / totalMatrixCostPerRun : 0.35;
+            lowFrac = Math.max(0.25, trimShare * 0.85);
+            highFrac = Math.min(0.75, trimShare + (failFastFalse ? 0.18 : 0.1));
+          }
+          const wasteMin = totalMatrixCostPerRun * effectiveMonthlyRuns * lowFrac;
+          const wasteMax = totalMatrixCostPerRun * effectiveMonthlyRuns * highFrac;
+          const reasons = [];
+          if (failFastFalse) reasons.push('`fail-fast: false` keeps burning legs after a failure');
+          if (redundantOsVer) reasons.push(`cross-multiplies ${matrix.osValues.join('/')} x ${matrix.nonOsProduct} versions (${matrix.totalLegs} legs/run)`);
+          else if (largeMatrix) reasons.push(`${matrix.totalLegs} matrix legs/run`);
+          pushFinding({
+            ruleId: 'RBG-006',
+            severity: wasteMax >= 50 || (matrix.hasMacos && failFastFalse) ? 'critical' : 'high',
+            line: lines['jobs.' + jobId + '.strategy'] || lines['jobs.' + jobId + '.strategy.matrix'] || jobLine,
+            jobId,
+            message: `Job \`${jobId}\` matrix explosion (${matrix.totalLegs} jobs/run): ${reasons.join('; ')}.`,
+            monthlyWasteMinUsd: wasteMin,
+            monthlyWasteMaxUsd: wasteMax
+          });
+        }
+      }
+
+      // Per-Step Rules: RBG-003, RBG-007, RBG-008, RBG-009
+      const jobHasExternalCache = steps.some((s) => /\b(actions\/cache|swatinem\/rust-cache|mozilla-actions\/sccache-action|gradle\/actions\/setup-gradle|actions-rs\/cache)\b/i.test(String((s && s.uses) || '')));
+      const flaggedCache = new Set();
+
+      for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+        const step = steps[sIdx];
+        if (!step || typeof step !== 'object') continue;
+        const stepLine = lines[`jobs.${jobId}.steps.${sIdx}`] || jobLine;
+        const uses = typeof step.uses === 'string' ? step.uses.trim() : '';
+        const runCmd = typeof step.run === 'string' ? step.run : '';
+        const withObj = step.with && typeof step.with === 'object' ? step.with : {};
+        const totalRate = matrix.runners.reduce((s, r) => s + r.ratePerMin, 0);
+
+        // RBG-003: Uncached dependencies / Docker builds
+        let missingEco = null;
+        let minAdd = 1.5, maxAdd = 4.0;
+        if (!jobHasExternalCache) {
+          if (/^actions\/setup-node@/i.test(uses) && !withObj.cache && !flaggedCache.has('node')) {
+            missingEco = 'Node.js (`actions/setup-node` / `npm ci`)';
+            flaggedCache.add('node');
+          } else if (/^actions\/setup-python@/i.test(uses) && !withObj.cache && !flaggedCache.has('python')) {
+            missingEco = 'Python (`actions/setup-python`)';
+            flaggedCache.add('python');
+          } else if (/^actions\/setup-go@/i.test(uses) && !flaggedCache.has('go')) {
+            const gm = uses.match(/@v(\d+)/i);
+            const gMaj = gm ? Number(gm[1]) : 0;
+            if (withObj.cache === false || String(withObj.cache).toLowerCase() === 'false' || (gMaj > 0 && gMaj < 4 && !withObj.cache)) {
+              missingEco = 'Go (`actions/setup-go`)';
+              flaggedCache.add('go');
+            }
+          } else if (/^actions\/setup-java@/i.test(uses) && !withObj.cache && !flaggedCache.has('java')) {
+            missingEco = 'Java (`actions/setup-java`)';
+            flaggedCache.add('java');
+          } else if ((/\bcargo\s+(build|test|check|clippy|install|run)\b/i.test(runCmd) || /dtolnay\/rust-toolchain|actions-rs\/toolchain/i.test(uses)) && !flaggedCache.has('cargo')) {
+            missingEco = 'Rust/Cargo (`cargo` without `Swatinem/rust-cache`)';
+            minAdd = 3.0; maxAdd = 7.0;
+            flaggedCache.add('cargo');
+          }
+        }
+        // Docker Buildx cache check (applies even if npm cache exists!)
+        if (/^docker\/build-push-action@/i.test(uses) && !withObj['cache-from'] && !withObj['cache-to'] && !flaggedCache.has('docker')) {
+          missingEco = 'Docker Build (`docker/build-push-action` missing `cache-from`/`cache-to`)';
+          minAdd = 2.0; maxAdd = 4.5;
+          flaggedCache.add('docker');
+        } else if (/\bdocker\s+(build|buildx\s+build)\b/i.test(runCmd) && !/--cache-from\b/i.test(runCmd) && !flaggedCache.has('docker')) {
+          missingEco = 'Docker Build (`docker build` without `--cache-from`)';
+          minAdd = 2.0; maxAdd = 4.5;
+          flaggedCache.add('docker');
+        }
+
+        if (missingEco) {
+          const wasteMin = totalRate * minAdd * effectiveMonthlyRuns;
+          const wasteMax = totalRate * maxAdd * effectiveMonthlyRuns;
+          pushFinding({
+            ruleId: 'RBG-003',
+            severity: matrix.hasMacos || matrix.hasWindows || wasteMax >= 15 ? 'high' : 'medium',
+            line: stepLine,
+            jobId,
+            message: `Job \`${jobId}\` runs ${missingEco} without build/dependency cache (~${minAdd}–${maxAdd} wasted min/run across ${matrix.totalLegs} leg(s)).`,
+            monthlyWasteMinUsd: wasteMin,
+            monthlyWasteMaxUsd: wasteMax
+          });
+        }
+
+        // RBG-007: Artifact retention left at 90-day default
+        if (/^actions\/upload-artifact@/i.test(uses)) {
+          const rawRet = withObj['retention-days'];
+          const retDays = rawRet === undefined || rawRet === null ? 90 : Number(rawRet);
+          if (Number.isNaN(retDays) || retDays > 14) {
+            const effDays = Number.isNaN(retDays) ? 90 : retDays;
+            const excessDays = Math.max(7, effDays - 7);
+            const runsPerDay = Math.max(1, effectiveMonthlyRuns / 30);
+            const storageRate = profile.storagePerGbMonth;
+            const wasteMin = runsPerDay * excessDays * 0.05 * storageRate;
+            const wasteMax = runsPerDay * excessDays * 0.25 * storageRate;
+            pushFinding({
+              ruleId: 'RBG-007',
+              severity: effDays >= 30 || rawRet === undefined ? 'high' : 'medium',
+              line: stepLine,
+              jobId,
+              message: rawRet === undefined
+                ? `Step \`${uses}\` in \`${jobId}\` omits \`retention-days\` (defaults to 90 days @ $${storageRate}/GB-mo = ~12.8x 7-day storage cost).`
+                : `Step \`${uses}\` in \`${jobId}\` sets \`retention-days: ${effDays}\` (>14d) @ $${storageRate}/GB-mo.`,
+              monthlyWasteMinUsd: wasteMin,
+              monthlyWasteMaxUsd: wasteMax
+            });
+          }
+        }
+
+        // RBG-008: Redundant fetch-depth: 0
+        if (/^actions\/checkout@/i.test(uses)) {
+          const fd = withObj['fetch-depth'];
+          const isFull = fd === 0 || String(fd).trim() === '0';
+          const isRel = Boolean(triggerInfo.triggers.release) || Boolean(triggerInfo.triggers.push && triggerInfo.triggers.push.tags) || HISTORY_NEEDED_RE.test(combinedJobText);
+          if (isFull && !isRel) {
+            pushFinding({
+              ruleId: 'RBG-008',
+              severity: matrix.hasMacos ? 'high' : 'medium',
+              line: lines[`jobs.${jobId}.steps.${sIdx}.with.fetch-depth`] || stepLine,
+              jobId,
+              message: `Job \`${jobId}\` sets \`fetch-depth: 0\` (full git history clone) on a non-release job, slowing startup and inflating billed minutes.`,
+              monthlyWasteMinUsd: totalRate * 0.5 * effectiveMonthlyRuns,
+              monthlyWasteMaxUsd: totalRate * 2.0 * effectiveMonthlyRuns
+            });
+          }
+        }
+
+        // RBG-009: Floating @main / @master ref
+        if (uses && !uses.startsWith('./') && !uses.startsWith('docker://')) {
+          const atIdx = uses.lastIndexOf('@');
+          if (atIdx !== -1) {
+            const ref = uses.slice(atIdx);
+            if (FLOATING_REF_RE.test(ref)) {
+              pushFinding({
+                ruleId: 'RBG-009',
+                severity: 'high',
+                line: stepLine,
+                jobId,
+                message: `Action \`${uses}\` uses floating ref \`${ref}\` — risking supply-chain hijacks, breaking reruns, and cache busts.`,
+                monthlyWasteMinUsd: Math.max(0.5, totalRate * estMins * effectiveMonthlyRuns * 0.05),
+                monthlyWasteMaxUsd: Math.max(2.0, totalRate * estMins * effectiveMonthlyRuns * 0.15)
+              });
+            }
+          }
+        }
+      }
+    }
+
+    findings.sort((a, b) => {
+      const sd = (SEVERITY_ORDER[b.severity] || 0) - (SEVERITY_ORDER[a.severity] || 0);
+      if (sd !== 0) return sd;
+      return (b.monthlyWasteMaxUsd || 0) - (a.monthlyWasteMaxUsd || 0);
+    });
+
+    let penalty = 0;
+    const counts = { critical: 0, high: 0, medium: 0, low: 0, total: findings.length };
+    for (const f of findings) {
+      if (f.severity === 'critical') { penalty += 20; counts.critical++; }
+      else if (f.severity === 'high') { penalty += 11; counts.high++; }
+      else if (f.severity === 'medium') { penalty += 6; counts.medium++; }
+      else { penalty += 2; counts.low++; }
+    }
+    const score = Math.max(0, 100 - penalty);
+    const monthlyWasteMinUsd = roundUsd(findings.reduce((s, f) => s + f.monthlyWasteMinUsd, 0));
+    const monthlyWasteMaxUsd = roundUsd(findings.reduce((s, f) => s + f.monthlyWasteMaxUsd, 0));
+
+    return {
+      parsed,
+      jobsCount: jobProfiles.length,
+      totalMatrixLegs: workflowTotalMatrixLegs,
+      score,
+      counts,
+      findings,
+      monthlyWasteMinUsd,
+      monthlyWasteMaxUsd,
+      maxSingleHangUsd: roundUsd(maxSingleHangUsd)
+    };
+  }
+
+  /* ===================== 4. DETERMINISTIC YAML HARDENER & LINE DIFF ENGINE ===================== */
+  function generateHardenedYaml(originalText, analysis) {
+    if (!analysis || analysis.findings.length === 0) return originalText.trimEnd() + '\n';
+
+    const hitRules = new Set(analysis.findings.map((f) => f.ruleId));
+    const rbg001Jobs = new Set(analysis.findings.filter((f) => f.ruleId === 'RBG-001' && f.jobId).map((f) => f.jobId));
+    const rbg005Jobs = new Set(analysis.findings.filter((f) => f.ruleId === 'RBG-005' && f.jobId).map((f) => f.jobId));
+    const rbg006Jobs = new Set(analysis.findings.filter((f) => f.ruleId === 'RBG-006' && f.jobId).map((f) => f.jobId));
+    const lines = String(originalText || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+
+    let i = 0;
+    let inJobs = false;
+    let currentJob = null;
+    let currentJobIndent = 2;
+    let concurrencyInjected = false;
+
+    while (i < lines.length) {
+      const line = lines[i];
+      const trimmed = line.trim();
+      const indent = getIndent(line);
+
+      // Handle top-level `on:` block for RBG-004 & RBG-010
+      if (indent === 0 && /^on:/.test(trimmed)) {
+        // Collect whole top-level `on:` block
+        const onBlock = [line];
+        let j = i + 1;
+        while (j < lines.length) {
+          const l2 = lines[j];
+          if (l2.trim() !== '' && getIndent(l2) === 0 && !l2.trim().startsWith('#')) break;
+          onBlock.push(l2);
+          j++;
+        }
+
+        if (hitRules.has('RBG-004') && !hitRules.has('RBG-010')) {
+          const hasPush = /\bpush\b/.test(onBlock.join('\n'));
+          const hasPr = /\bpull_request\b/.test(onBlock.join('\n'));
+          out.push('on:');
+          if (hasPush) {
+            out.push('  push:');
+            out.push('    branches: [main]');
+            out.push('    paths-ignore:');
+            out.push("      - '**.md'");
+            out.push("      - 'docs/**'");
+            out.push("      - 'LICENSE'");
+          }
+          if (hasPr) {
+            out.push('  pull_request:');
+            out.push('    paths-ignore:');
+            out.push("      - '**.md'");
+            out.push("      - 'docs/**'");
+            out.push("      - 'LICENSE'");
+          }
+          out.push('');
+          if (hitRules.has('RBG-002') && !concurrencyInjected) {
+            out.push('concurrency:');
+            out.push('  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}');
+            out.push('  cancel-in-progress: true');
+            out.push('');
+            concurrencyInjected = true;
+          }
+          i = j;
+          continue;
+        } else if (hitRules.has('RBG-010')) {
+          for (const ol of onBlock) {
+            if (/cron:\s*['"]?[^'"]+['"]?/.test(ol)) {
+              out.push(ol.replace(/cron:\s*['"]?[^'"#]+['"]?/, "cron: '0 */6 * * *'"));
+            } else {
+              out.push(ol);
+            }
+          }
+          i = j;
+          continue;
+        }
+      }
+
+      // Inject concurrency right before `jobs:` if still needed
+      if (indent === 0 && /^jobs:\s*$/.test(trimmed)) {
+        if (hitRules.has('RBG-002') && !concurrencyInjected) {
+          out.push('concurrency:');
+          out.push('  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}');
+          out.push('  cancel-in-progress: true');
+          out.push('');
+          concurrencyInjected = true;
+        }
+        inJobs = true;
+        currentJob = null;
+        out.push(line);
+        i++;
+        continue;
+      }
+
+      // Skip existing broken concurrency block if RBG-002 fired (so we replace cleanly)
+      if (indent === 0 && /^concurrency:/.test(trimmed) && hitRules.has('RBG-002')) {
+        let j = i + 1;
+        while (j < lines.length && (lines[j].trim() === '' || getIndent(lines[j]) > 0)) j++;
+        if (!concurrencyInjected) {
+          out.push('concurrency:');
+          out.push('  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}');
+          out.push('  cancel-in-progress: true');
+          out.push('');
+          concurrencyInjected = true;
+        }
+        i = j;
+        continue;
+      }
+
+      // Track job ID
+      if (inJobs && indent === 2 && /^[A-Za-z0-9_-]+:\s*$/.test(trimmed)) {
+        currentJob = trimmed.slice(0, -1);
+        currentJobIndent = 4;
+        out.push(line);
+        i++;
+        continue;
+      }
+
+      // Fix RBG-005 & RBG-001 at `runs-on:` line
+      if (inJobs && currentJob && indent === currentJobIndent && /^runs-on:/.test(trimmed)) {
+        if (rbg005Jobs.has(currentJob)) {
+          out.push('    runs-on: ubuntu-latest');
+        } else {
+          out.push(line);
+        }
+        if (rbg001Jobs.has(currentJob)) {
+          out.push('    timeout-minutes: 15');
+          rbg001Jobs.delete(currentJob);
+        }
+        i++;
+        continue;
+      }
+
+      // Drop oversized timeout-minutes if RBG-001 replaced it
+      if (inJobs && currentJob && indent === currentJobIndent && /^timeout-minutes:/.test(trimmed) && hitRules.has('RBG-001')) {
+        const val = Number(trimmed.split(':')[1]);
+        if (Number.isFinite(val) && val > 120) {
+          out.push('    timeout-minutes: 15');
+          i++;
+          continue;
+        }
+      }
+
+      // Fix RBG-006 strategy block
+      if (inJobs && currentJob && rbg006Jobs.has(currentJob) && indent === currentJobIndent && /^strategy:\s*$/.test(trimmed)) {
+        let j = i + 1;
+        while (j < lines.length && (lines[j].trim() === '' || getIndent(lines[j]) > currentJobIndent)) j++;
+        out.push('    strategy:');
+        out.push('      fail-fast: true');
+        out.push('      matrix:');
+        out.push('        os: [ubuntu-latest]');
+        out.push('        node-version: [20, 22]');
+        out.push('        include:');
+        out.push('          - os: macos-latest');
+        out.push('            node-version: 22');
+        i = j;
+        continue;
+      }
+
+      // Fix RBG-008: drop `fetch-depth: 0` (and orphaned `with:` if empty)
+      if (hitRules.has('RBG-008') && /^fetch-depth:\s*0\b/.test(trimmed)) {
+        if (out.length > 0 && out[out.length - 1].trim() === 'with:') {
+          const nextNonEmpty = lines[i + 1] ? getIndent(lines[i + 1]) <= getIndent(out[out.length - 1]) : true;
+          if (nextNonEmpty) out.pop();
+        }
+        i++;
+        continue;
+      }
+
+      // Fix RBG-009: replace floating @main/@master
+      if (hitRules.has('RBG-009') && /uses:\s*[^#\s]+@(main|master|head|latest|develop)\b/i.test(trimmed)) {
+        out.push(line.replace(/@(main|master|head|latest|develop)\b/i, '@v4 # pin to 40-char commit SHA'));
+        i++;
+        continue;
+      }
+
+      // Helper for step `with:` block indentation whether `uses:` is on `- uses:` or sibling under `- name:`
+      function scanStepBlock(startIdx, usesIndent, isDashLine) {
+        const keyInd = isDashLine ? usesIndent + 2 : usesIndent;
+        const valInd = keyInd + 2;
+        let j = startIdx;
+        let hasWith = false;
+        const extras = [];
+        while (j < lines.length) {
+          const nl = lines[j];
+          const nt = nl.trim();
+          const ni = getIndent(nl);
+          if (nt === '') { extras.push(nl); j++; continue; }
+          if (nt.startsWith('- ') || (isDashLine ? ni <= usesIndent : ni < keyInd)) break;
+          if (/^with:\s*$/.test(nt)) hasWith = true;
+          extras.push(nl);
+          j++;
+        }
+        return { nextIdx: j, keyInd, valInd, hasWith, extras };
+      }
+
+      // Fix RBG-003: setup-node / setup-python / setup-go / docker/build-push-action caching
+      if (hitRules.has('RBG-003') && /uses:\s*actions\/setup-(node|python|go)@/i.test(trimmed)) {
+        const ecoMatch = trimmed.match(/setup-(node|python|go)/i);
+        const eco = ecoMatch ? ecoMatch[1].toLowerCase() : 'node';
+        const cacheVal = eco === 'node' ? "'npm'" : eco === 'python' ? "'pip'" : 'true';
+        out.push(line);
+        const blk = scanStepBlock(i + 1, indent, trimmed.startsWith('- '));
+        let hasCache = false;
+        const rewritten = blk.extras.map((ex) => {
+          if (/^\s*cache:\s*/.test(ex)) {
+            hasCache = true;
+            return ' '.repeat(getIndent(ex)) + 'cache: ' + cacheVal;
+          }
+          return ex;
+        });
+        if (blk.hasWith) {
+          for (const ex of rewritten) out.push(ex);
+          if (!hasCache) out.push(' '.repeat(blk.valInd) + 'cache: ' + cacheVal);
+        } else {
+          out.push(' '.repeat(blk.keyInd) + 'with:');
+          out.push(' '.repeat(blk.valInd) + 'cache: ' + cacheVal);
+          for (const ex of rewritten) out.push(ex);
+        }
+        i = blk.nextIdx;
+        continue;
+      }
+
+      if (hitRules.has('RBG-003') && /uses:\s*docker\/build-push-action@/i.test(trimmed)) {
+        out.push(line);
+        const blk = scanStepBlock(i + 1, indent, trimmed.startsWith('- '));
+        const hasDockerCache = blk.extras.some((ex) => /^\s*cache-(from|to):/.test(ex));
+        if (blk.hasWith) {
+          for (const ex of blk.extras) out.push(ex);
+          if (!hasDockerCache) {
+            out.push(' '.repeat(blk.valInd) + 'cache-from: type=gha');
+            out.push(' '.repeat(blk.valInd) + 'cache-to: type=gha,mode=max');
+          }
+        } else {
+          out.push(' '.repeat(blk.keyInd) + 'with:');
+          out.push(' '.repeat(blk.valInd) + 'cache-from: type=gha');
+          out.push(' '.repeat(blk.valInd) + 'cache-to: type=gha,mode=max');
+          for (const ex of blk.extras) out.push(ex);
+        }
+        i = blk.nextIdx;
+        continue;
+      }
+
+      // Fix RBG-007: upload-artifact retention-days: 7
+      if (hitRules.has('RBG-007') && /uses:\s*actions\/upload-artifact@/i.test(trimmed)) {
+        out.push(line);
+        const blk = scanStepBlock(i + 1, indent, trimmed.startsWith('- '));
+        let hasRet = false;
+        const rewritten = blk.extras.map((ex) => {
+          if (/^\s*retention-days:/.test(ex)) {
+            hasRet = true;
+            return ' '.repeat(getIndent(ex)) + 'retention-days: 7';
+          }
+          return ex;
+        });
+        if (blk.hasWith) {
+          for (const ex of rewritten) out.push(ex);
+          if (!hasRet) out.push(' '.repeat(blk.valInd) + 'retention-days: 7');
+        } else {
+          out.push(' '.repeat(blk.keyInd) + 'with:');
+          out.push(' '.repeat(blk.valInd) + 'retention-days: 7');
+          for (const ex of rewritten) out.push(ex);
+        }
+        i = blk.nextIdx;
+        continue;
+      }
+
+      out.push(line);
+      i++;
+    }
+
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd() + '\n';
+  }
+
+  function computeLineDiff(oldStr, newStr) {
+    const a = String(oldStr || '').replace(/\r\n/g, '\n').trimEnd().split('\n');
+    const b = String(newStr || '').replace(/\r\n/g, '\n').trimEnd().split('\n');
+    const m = a.length;
+    const n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+    const diff = [];
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (a[i] === b[j]) { diff.push({ type: 'ctx', text: a[i] }); i++; j++; }
+      else if (dp[i + 1][j] >= dp[i][j + 1]) { diff.push({ type: 'del', text: a[i] }); i++; }
+      else { diff.push({ type: 'add', text: b[j] }); j++; }
+    }
+    while (i < m) diff.push({ type: 'del', text: a[i++] });
+    while (j < n) diff.push({ type: 'add', text: b[j++] });
+    return diff;
+  }
+
+  const ACTION_GATE_SNIPPET = [
+    '# .github/workflows/finops-audit.yml',
+    'name: CI FinOps Guard',
+    '',
+    'on:',
+    '  pull_request:',
+    '    paths:',
+    "      - '.github/workflows/**'",
+    '',
+    'permissions:',
+    '  contents: read',
+    '  pull-requests: write',
+    '',
+    'concurrency:',
+    '  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}',
+    '  cancel-in-progress: true',
+    '',
+    'jobs:',
+    '  runnerbill-guard:',
+    '    runs-on: ubuntu-latest',
+    '    timeout-minutes: 5',
+    '    steps:',
+    '      - uses: actions/checkout@v4',
+    '      - uses: Maffiay/runnerbill-guard-action@v1',
+    '        with:',
+    "          pricing-profile: '2026'",
+    "          fail-on: 'critical'",
+    "          post-pr-comment: 'true'",
+    '          github-token: ${{ secrets.GITHUB_TOKEN }}',
+    '          # Optional Pro Team/Org offline key:',
+    '          # license-key: ${{ secrets.RUNNERBILL_GUARD_LICENSE }}'
+  ].join('\n');
+
+  /* ===================== 5. 3 ONE-CLICK WORKFLOW PRESETS ===================== */
+  const PRESETS = {
+    macos: {
+      runs: 240,
+      mins: 6,
+      yaml: [
+        'name: Full-Stack CI (Runaway macOS Matrix)',
+        '',
+        'on: [push, pull_request]',
+        '',
+        'jobs:',
+        '  lint-on-macos:',
+        '    runs-on: macos-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '        with:',
+        '          fetch-depth: 0',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: 22',
+        '      - uses: thirdparty/custom-linter@main',
+        '      - name: Install & Lint',
+        '        run: |',
+        '          npm ci',
+        '          npm run lint',
+        '      - uses: actions/upload-artifact@v4',
+        '        with:',
+        '          name: lint-report',
+        '          path: coverage/',
+        '',
+        '  test-matrix:',
+        '    runs-on: ${{ matrix.os }}',
+        '    strategy:',
+        '      fail-fast: false',
+        '      matrix:',
+        '        os: [ubuntu-latest, windows-latest, macos-latest]',
+        '        node-version: [18, 20, 22]',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: ${{ matrix.node-version }}',
+        '      - name: Install & Test',
+        '        run: |',
+        '          npm ci',
+        '          npm test'
+      ].join('\n')
+    },
+    concurrency: {
+      runs: 280,
+      mins: 8,
+      yaml: [
+        'name: PR Check & Docker Preview (Missing Concurrency + Timeout)',
+        '',
+        'on:',
+        '  push:',
+        '  pull_request:',
+        '',
+        'jobs:',
+        '  e2e-and-docker:',
+        '    runs-on: ubuntu-latest-16-cores',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '        with:',
+        '          fetch-depth: 0',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: 22',
+        '      - name: Install & E2E',
+        '        run: |',
+        '          npm ci',
+        '          npm run build',
+        '          npx playwright test',
+        '      - name: Build Container',
+        '        uses: docker/build-push-action@v6',
+        '        with:',
+        '          context: .',
+        '          push: false',
+        '      - uses: actions/upload-artifact@v4',
+        '        with:',
+        '          name: playwright-report',
+        '          path: test-results/',
+        '',
+        '  ios-archive-check:',
+        '    runs-on: macos-latest',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - name: Verify iOS Archive',
+        "        run: xcodebuild -scheme App -destination 'generic/platform=iOS' build"
+      ].join('\n')
+    },
+    lean: {
+      runs: 240,
+      mins: 5,
+      yaml: [
+        'name: Hardened Lean CI Pipeline',
+        '',
+        'on:',
+        '  push:',
+        '    branches: [main]',
+        '    paths-ignore:',
+        "      - '**.md'",
+        "      - 'docs/**'",
+        "      - 'LICENSE'",
+        '  pull_request:',
+        '    paths-ignore:',
+        "      - '**.md'",
+        "      - 'docs/**'",
+        "      - 'LICENSE'",
+        '',
+        'concurrency:',
+        '  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}',
+        '  cancel-in-progress: true',
+        '',
+        'jobs:',
+        '  lint-and-test:',
+        '    runs-on: ubuntu-latest',
+        '    timeout-minutes: 15',
+        '    steps:',
+        '      - uses: actions/checkout@v4',
+        '      - uses: actions/setup-node@v4',
+        '        with:',
+        '          node-version: 22',
+        "          cache: 'npm'",
+        '      - name: Install & Verify',
+        '        run: |',
+        '          npm ci',
+        '          npm run lint',
+        '          npm test',
+        '      - uses: actions/upload-artifact@v4',
+        '        with:',
+        '          name: test-results',
+        '          path: coverage/',
+        '          retention-days: 7'
+      ].join('\n')
+    }
+  };
+
+  /* ===================== 6. INLINE SVG BAR CHARTS ===================== */
+  function renderWasteSvg(analysis) {
+    const wrap = document.getElementById('waste-chart-wrap');
+    if (!analysis.findings.length) {
+      wrap.innerHTML =
+        '<svg viewBox="0 0 640 132" role="img" aria-label="Zero billing traps detected">' +
+        '<rect x="1" y="1" width="638" height="130" rx="10" fill="#07131d" stroke="rgba(16,185,129,0.45)" />' +
+        '<circle cx="48" cy="66" r="20" fill="rgba(16,185,129,0.18)" stroke="#10b981" stroke-width="2.5" />' +
+        '<path d="M39 66l6 6 12-13" fill="none" stroke="#34d399" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />' +
+        '<text x="84" y="58" fill="#ecfdf5" font-size="16" font-weight="800" font-family="ui-sans-serif, system-ui, sans-serif">Zero Billing Traps Detected &mdash; $0.00/mo Avoidable Waste</text>' +
+        '<text x="84" y="82" fill="#94a3b8" font-size="12.5" font-family="ui-monospace, monospace">FinOps Score: 100/100 &middot; Concurrency, timeouts, caching, path filters &amp; 7d retention verified</text>' +
+        '</svg>';
+      return;
+    }
+
+    // Aggregate by ruleId
+    const byRule = new Map();
+    for (const f of analysis.findings) {
+      const cur = byRule.get(f.ruleId) || {
+        ruleId: f.ruleId,
+        label: RULES_META[f.ruleId].short,
+        severity: f.severity,
+        min: 0,
+        max: 0,
+        count: 0
+      };
+      cur.min += f.monthlyWasteMinUsd;
+      cur.max += f.monthlyWasteMaxUsd;
+      cur.count++;
+      if ((SEVERITY_ORDER[f.severity] || 0) > (SEVERITY_ORDER[cur.severity] || 0)) cur.severity = f.severity;
+      byRule.set(f.ruleId, cur);
+    }
+
+    const rows = [...byRule.values()].sort((a, b) => b.max - a.max);
+    const maxVal = Math.max(10, ...rows.map((r) => r.max));
+    const rowH = 34;
+    const padTop = 14;
+    const padBot = 14;
+    const h = padTop + rows.length * rowH + padBot;
+    const labelW = 240;
+    const barX = labelW + 10;
+    const barW = 258;
+    const valX = barX + barW + 10;
+
+    const sevColor = (sev) => (sev === 'critical' ? '#f43f5e' : sev === 'high' ? '#f59e0b' : '#38bdf8');
+    const sevFade = (sev) => (sev === 'critical' ? 'rgba(244,63,94,0.30)' : sev === 'high' ? 'rgba(245,158,11,0.30)' : 'rgba(56,189,248,0.28)');
+
+    let svg = `<svg viewBox="0 0 650 ${h}" role="img" aria-label="Monthly USD waste breakdown bar chart">`;
+    for (let idx = 0; idx < rows.length; idx++) {
+      const r = rows[idx];
+      const y = padTop + idx * rowH;
+      const wMax = Math.max(6, Math.round((r.max / maxVal) * barW));
+      const wMin = Math.max(4, Math.round((r.min / maxVal) * barW));
+      const shortLabel = r.ruleId + ' ' + r.label;
+      const clipped = shortLabel.length > 34 ? shortLabel.slice(0, 33) + '\u2026' : shortLabel;
+
+      svg += `<text x="${labelW}" y="${y + 18}" text-anchor="end" fill="#cbd5e1" font-size="11.5" font-weight="600" font-family="ui-monospace, monospace">${escapeHtml(clipped)}</text>`;
+      svg += `<rect x="${barX}" y="${y + 5}" width="${barW}" height="18" rx="5" fill="rgba(148,163,184,0.08)" />`;
+      svg += `<rect x="${barX}" y="${y + 5}" width="${wMax}" height="18" rx="5" fill="${sevFade(r.severity)}" />`;
+      svg += `<rect x="${barX}" y="${y + 5}" width="${wMin}" height="18" rx="5" fill="${sevColor(r.severity)}" />`;
+      svg += `<text x="${valX}" y="${y + 18}" fill="#f8fafc" font-size="11.5" font-weight="700" font-family="ui-monospace, monospace">${escapeHtml(fmtUsdCompact(r.min) + '–' + fmtUsdCompact(r.max) + '/m')}</text>`;
+    }
+    svg += '</svg>';
+    wrap.innerHTML = svg;
+  }
+
+  function renderCalcSvg(curTotal, optTotal, curBreakdown, optBreakdown) {
+    const wrap = document.getElementById('calc-chart-wrap');
+    const maxVal = Math.max(25, curTotal, optTotal);
+    const barX = 162;
+    const barW = 355;
+
+    const bars = [
+      { label: 'Unhardened Bill', val: curTotal, color: '#f43f5e', sub: `Compute ${fmtUsdCompact(curBreakdown.compute)} + Hangs ${fmtUsdCompact(curBreakdown.hangs)} + Storage ${fmtUsdCompact(curBreakdown.storage)}` },
+      { label: 'Hardened Lean Bill', val: optTotal, color: '#10b981', sub: `Linux + Cache + Timeout + 7d Storage (${fmtUsdCompact(optBreakdown.storage)})` }
+    ];
+
+    let svg = '<svg viewBox="0 0 640 132" role="img" aria-label="Before versus after monthly GitHub Actions bill comparison">';
+    bars.forEach((b, idx) => {
+      const y = 18 + idx * 54;
+      const w = Math.max(8, Math.round((b.val / maxVal) * barW));
+      svg += `<text x="150" y="${y + 17}" text-anchor="end" fill="#e2e8f0" font-size="12.5" font-weight="700" font-family="ui-sans-serif, system-ui, sans-serif">${escapeHtml(b.label)}</text>`;
+      svg += `<rect x="${barX}" y="${y + 2}" width="${barW}" height="22" rx="6" fill="rgba(148,163,184,0.10)" />`;
+      svg += `<rect x="${barX}" y="${y + 2}" width="${w}" height="22" rx="6" fill="${b.color}" />`;
+      svg += `<text x="${barX + barW + 10}" y="${y + 18}" fill="#f8fafc" font-size="13" font-weight="800" font-family="ui-monospace, monospace">${escapeHtml(fmtUsdCompact(b.val) + '/mo')}</text>`;
+      svg += `<text x="${barX}" y="${y + 39}" fill="#94a3b8" font-size="10.8" font-family="ui-monospace, monospace">${escapeHtml(b.sub)}</text>`;
+    });
+    svg += '</svg>';
+    wrap.innerHTML = svg;
+  }
+
+  /* ===================== 7. APP STATE & UI BINDINGS ===================== */
+  let state = {
+    profileId: '2026',
+    presetId: 'macos',
+    outView: 'diff',
+    lastFixedYaml: '',
+    lastDiffPlain: ''
+  };
+
+  function getActiveProfile() {
+    return PRICING_PROFILES[state.profileId] || PRICING_PROFILES['2026'];
+  }
+
+  function refreshPresetPills() {
+    const profile = getActiveProfile();
+    const mRes = analyzeWorkflow(PRESETS.macos.yaml, profile, PRESETS.macos.runs, PRESETS.macos.mins);
+    const cRes = analyzeWorkflow(PRESETS.concurrency.yaml, profile, PRESETS.concurrency.runs, PRESETS.concurrency.mins);
+    document.getElementById('pill-macos').textContent = fmtUsdCompact(mRes.monthlyWasteMaxUsd) + '/mo Trap';
+    document.getElementById('pill-concurrency').textContent = fmtUsdCompact(cRes.monthlyWasteMaxUsd) + '/mo';
+    document.getElementById('pill-lean').textContent = '$0/mo · 100/100';
+  }
+
+  function renderAudit() {
+    const profile = getActiveProfile();
+    const yamlText = document.getElementById('yaml-input').value;
+    const runs = Math.max(1, Number(document.getElementById('audit-runs').value) || 120);
+    const mins = Math.max(1, Number(document.getElementById('audit-mins').value) || 6);
+
+    const res = analyzeWorkflow(yamlText, profile, runs, mins);
+
+    // Editor metadata & parse status
+    document.getElementById('editor-meta').textContent =
+      `${res.jobsCount} job${res.jobsCount === 1 ? '' : 's'} \u00b7 ${res.totalMatrixLegs} matrix leg${res.totalMatrixLegs === 1 ? '' : 's'}`;
+    document.getElementById('parse-status').textContent = res.parsed.errors.length
+      ? `${res.parsed.errors.length} YAML warning(s) \u00b7 Pure-JS local engine`
+      : 'Parsed cleanly (0 YAML warnings) \u00b7 Pure-JS local engine';
+
+    // KPIs
+    const scoreCard = document.getElementById('kpi-score-card');
+    scoreCard.className = 'kpi ' + (res.score >= 90 ? 'kpi-ok' : res.score >= 60 ? 'kpi-warn' : 'kpi-danger');
+    document.getElementById('kpi-score').textContent = `${res.score} / 100`;
+    document.getElementById('kpi-score-sub').textContent = res.counts.total === 0 ? 'Gate: PASS (Lean)' : `Gate: ${res.counts.critical > 0 ? 'FAIL (Critical)' : 'WARN'}`;
+
+    const moCard = document.getElementById('kpi-monthly-card');
+    moCard.className = 'kpi ' + (res.monthlyWasteMaxUsd === 0 ? 'kpi-ok' : res.monthlyWasteMaxUsd >= 250 ? 'kpi-danger' : 'kpi-warn');
+    document.getElementById('kpi-monthly').textContent = res.monthlyWasteMaxUsd === 0 ? '$0.00' : fmtUsdCompact(res.monthlyWasteMaxUsd) + '/mo';
+    document.getElementById('kpi-monthly-sub').textContent = res.monthlyWasteMaxUsd === 0
+      ? 'Zero avoidable waste'
+      : `Range: ${fmtUsdCompact(res.monthlyWasteMinUsd)} – ${fmtUsdCompact(res.monthlyWasteMaxUsd)}/mo`;
+
+    document.getElementById('kpi-annual').textContent = res.monthlyWasteMaxUsd === 0 ? '$0/yr' : fmtUsdCompact(res.monthlyWasteMaxUsd * 12) + '/yr';
+    document.getElementById('kpi-annual-sub').textContent = res.monthlyWasteMaxUsd === 0
+      ? 'Fully hardened workflow'
+      : `Min ${fmtUsdCompact(res.monthlyWasteMinUsd * 12)}/yr overage`;
+
+    const hangCard = document.getElementById('kpi-hang-card');
+    hangCard.className = 'kpi ' + (res.maxSingleHangUsd > 0 ? 'kpi-warn' : 'kpi-ok');
+    document.getElementById('kpi-hang').textContent = fmtUsd(res.maxSingleHangUsd, 2);
+    document.getElementById('kpi-hang-sub').textContent = res.maxSingleHangUsd > 0 ? 'Uncapped 360m hang' : 'All jobs timeout-capped';
+
+    document.getElementById('chart-sub').textContent = `${profile.shortLabel} \u00b7 Conservative Min – Upper Max`;
+    renderWasteSvg(res);
+
+    // Findings List
+    document.getElementById('findings-count').textContent = String(res.counts.total);
+    document.getElementById('severity-summary').textContent =
+      `${res.counts.critical} Critical \u00b7 ${res.counts.high} High \u00b7 ${res.counts.medium} Medium`;
+
+    const listEl = document.getElementById('findings-list');
+    if (res.findings.length === 0) {
+      listEl.innerHTML =
+        '<div class="clean-banner">' +
+        '<div><strong>Clean FinOps Audit (100/100)</strong> &mdash; Zero billing traps detected across all 10 RunnerBillGuard rules. Ready to merge!</div>' +
+        '</div>';
+    } else {
+      listEl.innerHTML = res.findings.map((f) => {
+        const msgHtml = escapeHtml(f.message).replace(/`([^`]+)`/g, '<code>$1</code>');
+        const fixHtml = escapeHtml(f.remediation).replace(/`([^`]+)`/g, '<code>$1</code>');
+        const loc = `line ${f.line}${f.jobId ? ' \u00b7 job: ' + f.jobId : ''}`;
+        return (
+          `<div class="finding-item sev-${escapeHtml(f.severity)}">` +
+          `<div class="finding-top">` +
+          `<div class="finding-badges">` +
+          `<span class="sev-badge ${escapeHtml(f.severity)}">${escapeHtml(f.severity)}</span>` +
+          `<span class="rule-chip">${escapeHtml(f.ruleId)}</span>` +
+          `<span class="loc-chip">${escapeHtml(loc)}</span>` +
+          `</div>` +
+          `<span class="waste-tag">${escapeHtml(fmtUsdCompact(f.monthlyWasteMinUsd) + '–' + fmtUsdCompact(f.monthlyWasteMaxUsd) + '/mo')}</span>` +
+          `</div>` +
+          `<div class="finding-msg">${msgHtml}</div>` +
+          `<div class="finding-fix">Fix: ${fixHtml}</div>` +
+          `</div>`
+        );
+      }).join('');
+    }
+
+    // Generate & verify fixed YAML + unified diff
+    const fixedYaml = generateHardenedYaml(yamlText, res);
+    const verified = analyzeWorkflow(fixedYaml, profile, runs, mins);
+    state.lastFixedYaml = fixedYaml;
+
+    const afterPill = document.getElementById('after-fix-pill');
+    if (res.findings.length === 0) {
+      afterPill.textContent = 'Already Hardened \u00b7 100/100';
+    } else {
+      const savedMax = Math.max(0, roundUsd(res.monthlyWasteMaxUsd - verified.monthlyWasteMaxUsd));
+      afterPill.textContent = `After Fix: ${verified.counts.total} traps \u00b7 ${verified.score}/100 \u00b7 Saves ${fmtUsdCompact(savedMax)}/mo`;
+    }
+
+    const diffLines = computeLineDiff(yamlText, fixedYaml);
+    state.lastDiffPlain =
+      '--- a/.github/workflows/ci.yml\n+++ b/.github/workflows/ci.yml\n' +
+      diffLines.map((d) => (d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  ') + d.text).join('\n');
+
+    renderOutputView(diffLines);
+  }
+
+  function renderOutputView(diffLines) {
+    const outEl = document.getElementById('code-output');
+    if (state.outView === 'diff') {
+      const hasChanges = diffLines.some((d) => d.type !== 'ctx');
+      if (!hasChanges) {
+        outEl.innerHTML = '<span class="diff-hdr"># No YAML changes needed — workflow already passes all 10 FinOps rules (100/100).</span>';
+        return;
+      }
+      let html = '<span class="diff-line diff-hdr">--- a/.github/workflows/ci.yml</span>';
+      html += '<span class="diff-line diff-hdr">+++ b/.github/workflows/ci.yml</span>';
+      for (const d of diffLines) {
+        const cls = d.type === 'add' ? 'diff-add' : d.type === 'del' ? 'diff-del' : 'diff-ctx';
+        const prefix = d.type === 'add' ? '+ ' : d.type === 'del' ? '- ' : '  ';
+        html += `<span class="diff-line ${cls}">${escapeHtml(prefix + d.text)}</span>`;
+      }
+      outEl.innerHTML = html;
+    } else if (state.outView === 'fixed') {
+      outEl.textContent = state.lastFixedYaml;
+    } else {
+      outEl.textContent = ACTION_GATE_SNIPPET;
+    }
+  }
+
+  function renderCalculator() {
+    const profile = getActiveProfile();
+    const r = profile.rates;
+    document.getElementById('calc-profile-label').textContent = profile.shortLabel;
+
+    // Update dropdown labels with current rate card prices
+    const sel = document.getElementById('calc-runner');
+    const ubuntu = r['ubuntu-2core'];
+    const tierLabels = [
+      ['macos-standard', 'macos-latest (3/4-core macOS)'],
+      ['macos-large', 'macos-latest-large (12-core macOS)'],
+      ['macos-xlarge', 'macos-latest-xlarge (M2 Pro)'],
+      ['windows-2core', 'windows-latest (2-core Windows)'],
+      ['ubuntu-2core', 'ubuntu-latest (2-core Linux)'],
+      ['ubuntu-slim', 'ubuntu-slim (1-core Linux)'],
+      ['ubuntu-4core', 'ubuntu-latest-4-cores (4-core Linux)'],
+      ['ubuntu-8core', 'ubuntu-latest-8-cores (8-core Linux)'],
+      ['ubuntu-16core', 'ubuntu-latest-16-cores (16-core Linux)'],
+      ['ubuntu-32core', 'ubuntu-latest-32-cores (32-core Linux)']
+    ];
+    for (const opt of sel.options) {
+      const entry = tierLabels.find((x) => x[0] === opt.value);
+      if (entry) {
+        const rate = r[opt.value];
+        const mult = (rate / ubuntu).toFixed(2).replace(/\.00$/, '.0');
+        opt.textContent = `${entry[1]} — $${rate.toFixed(3)}/min | ${mult}x Linux`;
+      }
+    }
+
+    const tier = sel.value;
+    const rate = r[tier] || ubuntu;
+    const runs = Math.max(1, Number(document.getElementById('calc-runs').value) || 250);
+    const mins = Math.max(1, Math.ceil(Number(document.getElementById('calc-mins').value) || 8));
+    const legs = Math.max(1, Number(document.getElementById('calc-legs').value) || 1);
+    const hangs = Math.max(0, Number(document.getElementById('calc-hangs').value) || 0);
+    const gbPerDay = Math.max(0, Number(document.getElementById('calc-gb').value) || 0);
+
+    // Current unhardened monthly bill:
+    // - Compute: runs * legs * mins * rate
+    // - Hung 360-min jobs: hangs * 360 * rate
+    // - 90-day default artifact storage: gbPerDay * 90 * $0.25/GB-mo
+    const curCompute = runs * legs * mins * rate;
+    const curHangs = hangs * 360 * rate;
+    const curStorage = gbPerDay * 90 * profile.storagePerGbMonth;
+    const curTotal = curCompute + curHangs + curStorage;
+
+    // Hardened lean monthly bill:
+    // - Concurrency + paths-ignore cuts ~30% redundant runs
+    // - Caching shaves ~25% job minutes (min 1)
+    // - Right-sized OS: full legs on ubuntu-latest ($0.006), max 1 leg kept on chosen OS if macOS/Windows
+    // - timeout-minutes: 15 caps hang exposure to 15 min
+    // - retention-days: 7 cuts artifact storage 12.8x
+    const optRuns = Math.round(runs * 0.70);
+    const optMins = Math.max(1, Math.ceil(mins * 0.75));
+    const isExpensiveOs = tier.startsWith('macos') || tier.startsWith('windows') || rate > ubuntu * 2;
+    const optRateAvg = isExpensiveOs && legs > 1
+      ? ((legs - 1) * ubuntu + rate) / legs
+      : isExpensiveOs ? ubuntu : rate;
+    const optCompute = optRuns * legs * optMins * optRateAvg;
+    const optHangs = hangs * 15 * optRateAvg;
+    const optStorage = gbPerDay * 7 * profile.storagePerGbMonth;
+    const optTotal = optCompute + optHangs + optStorage;
+
+    const saveMo = Math.max(0, curTotal - optTotal);
+    const savePct = curTotal > 0 ? Math.round((saveMo / curTotal) * 100) : 0;
+    const saveYr = saveMo * 12;
+
+    document.getElementById('calc-cur-mo').textContent = fmtUsdCompact(curTotal) + '/mo';
+    document.getElementById('calc-cur-sub').textContent = `360m hangs: ${fmtUsdCompact(curHangs)} \u00b7 90d storage: ${fmtUsdCompact(curStorage)}`;
+    document.getElementById('calc-opt-mo').textContent = fmtUsdCompact(optTotal) + '/mo';
+    document.getElementById('calc-save-mo').textContent = fmtUsdCompact(saveMo) + '/mo';
+    document.getElementById('calc-save-pct').textContent = `${savePct}% monthly bill reduction`;
+    document.getElementById('calc-save-yr').textContent = fmtUsdCompact(saveYr) + '/yr';
+
+    const paybackDays = saveMo > 0 ? Math.max(1, Math.ceil((15 / saveMo) * 30)) : 0;
+    document.getElementById('calc-roi-note').textContent = saveMo >= 15
+      ? `~$15 Pro pays back in ${paybackDays === 1 ? '<1 day' : paybackDays + ' days'}`
+      : 'Free MIT Core covers up to 5 workflows';
+
+    renderCalcSvg(
+      curTotal,
+      optTotal,
+      { compute: curCompute, hangs: curHangs, storage: curStorage },
+      { compute: optCompute, hangs: optHangs, storage: optStorage }
+    );
+  }
+
+  function loadPreset(presetId) {
+    const p = PRESETS[presetId];
+    if (!p) return;
+    state.presetId = presetId;
+    document.getElementById('yaml-input').value = p.yaml;
+    document.getElementById('audit-runs').value = String(p.runs);
+    document.getElementById('audit-mins').value = String(p.mins);
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.preset === presetId);
+    });
+    renderAudit();
+  }
+
+  function flashCopied(btn, originalText) {
+    btn.classList.add('copied');
+    btn.textContent = 'Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.textContent = originalText;
+    }, 1500);
+  }
+
+  function copyText(text, btn) {
+    const orig = btn.textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => flashCopied(btn, orig)).catch(() => fallbackCopy(text, btn, orig));
+    } else {
+      fallbackCopy(text, btn, orig);
+    }
+  }
+
+  function fallbackCopy(text, btn, orig) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch {}
+    document.body.removeChild(ta);
+    flashCopied(btn, orig);
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+      document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'panel-' + target));
+    });
+  });
+
+  // Rate card toggle
+  document.querySelectorAll('.rate-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.profileId = btn.dataset.profile;
+      document.querySelectorAll('.rate-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      refreshPresetPills();
+      renderAudit();
+      renderCalculator();
+    });
+  });
+
+  // Presets
+  document.querySelectorAll('.preset-btn').forEach((btn) => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+
+  // Output subtabs
+  document.querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.outView = btn.dataset.outview;
+      document.querySelectorAll('.subtab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      const yamlText = document.getElementById('yaml-input').value;
+      renderOutputView(computeLineDiff(yamlText, state.lastFixedYaml));
+    });
+  });
+
+  // Live YAML & baseline listeners
+  document.getElementById('yaml-input').addEventListener('input', () => {
+    document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+    renderAudit();
+  });
+  document.getElementById('audit-runs').addEventListener('input', renderAudit);
+  document.getElementById('audit-mins').addEventListener('input', renderAudit);
+
+  // Apply fix button
+  document.getElementById('btn-apply-fix').addEventListener('click', () => {
+    if (!state.lastFixedYaml) return;
+    document.getElementById('yaml-input').value = state.lastFixedYaml;
+    document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+    renderAudit();
+  });
+
+  // Copy buttons
+  document.querySelectorAll('[data-copy-text]').forEach((btn) => {
+    btn.addEventListener('click', () => copyText(btn.dataset.copyText, btn));
+  });
+  document.getElementById('btn-copy-input').addEventListener('click', function () {
+    copyText(document.getElementById('yaml-input').value, this);
+  });
+  document.getElementById('btn-copy-output').addEventListener('click', function () {
+    const txt = state.outView === 'diff'
+      ? state.lastDiffPlain
+      : state.outView === 'fixed'
+        ? state.lastFixedYaml
+        : ACTION_GATE_SNIPPET;
+    copyText(txt, this);
+  });
+
+  // Calculator dual number + range bindings
+  const calcPairs = [
+    ['calc-runs', 'calc-runs-range'],
+    ['calc-mins', 'calc-mins-range'],
+    ['calc-legs', 'calc-legs-range'],
+    ['calc-hangs', 'calc-hangs-range'],
+    ['calc-gb', 'calc-gb-range']
+  ];
+  for (const [numId, rangeId] of calcPairs) {
+    const numEl = document.getElementById(numId);
+    const rangeEl = document.getElementById(rangeId);
+    numEl.addEventListener('input', () => {
+      rangeEl.value = Math.min(Number(rangeEl.max), Math.max(Number(rangeEl.min), Number(numEl.value) || 0));
+      renderCalculator();
+    });
+    rangeEl.addEventListener('input', () => {
+      numEl.value = rangeEl.value;
+      renderCalculator();
+    });
+  }
+  document.getElementById('calc-runner').addEventListener('change', renderCalculator);
+
+  // Initial render
+  refreshPresetPills();
+  loadPreset('macos');
+  renderCalculator();
+})();
+</script>
+</body>
+</html>
