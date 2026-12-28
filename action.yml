@@ -1,5 +1,5 @@
 name: 'RunnerBillGuard — GitHub Actions CI FinOps Audit'
-description: 'Zero-dep Node 24 FinOps linter detecting 10 GitHub Actions billing traps with 2026 runner pricing, USD waste estimates & 1-click YAML patches.'
+description: 'Zero-dep Node 24 FinOps linter catching 10 GitHub Actions billing traps with 2026 pricing & 1-click YAML patches.'
 author: 'Maffiay'
 branding:
   icon: 'dollar-sign'
